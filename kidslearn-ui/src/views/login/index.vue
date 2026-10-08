@@ -40,6 +40,10 @@
           </el-button>
         </el-form-item>
       </el-form>
+      <el-divider style="margin: 4px 0 14px">或</el-divider>
+      <el-button class="login-sso" size="large" @click="loginWithPnkx">
+        使用 pnkx 账号登录
+      </el-button>
       <div class="login-help">
         <span>账号问题请联系系统管理员</span>
         <span>{{ environmentLabel }} · v1.0.0</span>
@@ -49,8 +53,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, reactive, onMounted } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import { User, Lock } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import type { FormInstance } from 'element-plus'
@@ -58,6 +62,7 @@ import { useUserStore } from '@/stores/user'
 import { login } from '@/api/request'
 
 const router = useRouter()
+const route = useRoute()
 const userStore = useUserStore()
 const formRef = ref<FormInstance>()
 const loading = ref(false)
@@ -106,6 +111,18 @@ async function handleLogin() {
 
 function detectCapsLock(event: Event | KeyboardEvent) {
   capsLockOn.value = (event as KeyboardEvent).getModifierState?.('CapsLock') || false
+}
+
+// SSO 回跳失败时由后端带上 sso_error 参数
+onMounted(() => {
+  if (route.query.sso_error) {
+    loginError.value = String(route.query.sso_error)
+  }
+})
+
+// 跳转后端发起 pnkx OIDC 授权码流程，完成后回跳 /sso/callback#access_token=...
+function loginWithPnkx() {
+  window.location.href = '/api/v1/auth/sso/login'
 }
 </script>
 

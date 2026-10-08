@@ -9,6 +9,8 @@ import java.time.LocalDateTime;
 @TableName("user")
 public class User extends BaseEntity {
     private String username;
+    /** pnkx 统一登录ID（OIDC sub），首次 SSO 登录 JIT 建号写入 */
+    private String ssoId;
     /** 邀请码（用于加好友，8 位字符，排除易混字符 0O1I） */
     private String inviteCode;
     private String password;

@@ -9,6 +9,13 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '登录' },
   },
   {
+    // SSO 回跳页：解析 URL fragment 中的令牌后进入后台（无需登录态）
+    path: '/sso/callback',
+    name: 'SsoCallback',
+    component: () => import('@/views/sso/index.vue'),
+    meta: { title: '登录中' },
+  },
+  {
     path: '/',
     component: () => import('@/layouts/AdminLayout.vue'),
     redirect: '/dashboard',
@@ -214,8 +221,8 @@ const ROUTE_PERMISSIONS: Record<string, string> = {
 router.beforeEach((to, _from, next) => {
   const token = localStorage.getItem('admin_token')
 
-  // 未登录跳转登录页
-  if (to.path !== '/login' && !token) {
+  // 未登录跳转登录页（SSO 回跳页自身负责落 token，放行）
+  if (to.path !== '/login' && to.path !== '/sso/callback' && !token) {
     next('/login')
     return
   }

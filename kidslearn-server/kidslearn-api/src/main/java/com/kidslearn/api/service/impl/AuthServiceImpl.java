@@ -78,6 +78,62 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     @Transactional
+    public TokenVO loginWithSso(String ssoId, String preferredUsername, String displayName, boolean pnkxAdmin) {
+        User user = userMapper.selectOne(
+            new LambdaQueryWrapper<User>().eq(User::getSsoId, ssoId)
+        );
+        if (user == null) {
+            // JIT 建号：用户名冲突加后缀，绝不绑定同名本地账号（防接管）
+            String username = (preferredUsername != null && !preferredUsername.isBlank())
+                ? preferredUsername : "pnkx-" + ssoId;
+            Long count = userMapper.selectCount(
+                new LambdaQueryWrapper<User>().eq(User::getUsername, username)
+            );
+            if (count != null && count > 0) {
+                username = username + "_" + ssoId;
+            }
+            user = new User();
+            user.setUsername(username);
+            user.setSsoId(ssoId);
+            // 随机密码占位：SSO 用户不走本地密码登录
+            user.setPassword(passwordHashService.hash(java.util.UUID.randomUUID().toString()));
+            user.setNickname((displayName != null && !displayName.isBlank()) ? displayName : username);
+            user.setUserType(pnkxAdmin ? 3 : 1);
+            user.setStatus(1);
+            user.setTotalExp(0);
+            user.setLevel(1);
+            user.setGold(0);
+            user.setDiamond(0);
+            try {
+                userMapper.insert(user);
+            } catch (DuplicateKeyException e) {
+                throw new BusinessException("SSO 建号冲突，请重试");
+            }
+            // 默认学习档案（与注册流程一致：ageGroup=2 → gradeLevel=4）
+            ChildProfile childProfile = new ChildProfile();
+            childProfile.setUserId(user.getId());
+            childProfile.setLearnAgeGroup(2);
+            childProfile.setGender(0);
+            childProfile.setGradeLevel(4);
+            childProfileMapper.insert(childProfile);
+        }
+        if (Integer.valueOf(0).equals(user.getStatus())) {
+            throw new BusinessException("账号已被禁用");
+        }
+        user.setLastLoginTime(LocalDateTime.now());
+        userMapper.updateById(user);
+        if (user.getUserType() != 3) {
+            UserLoginLog loginLog = new UserLoginLog();
+            loginLog.setUserId(user.getId());
+            loginLog.setLoginType(user.getUserType());
+            loginLog.setLoginTime(LocalDateTime.now());
+            userLoginLogMapper.insert(loginLog);
+        }
+        return buildToken(user);
+    }
+
+    @Override
+    @Transactional
     public TokenVO register(RegisterDTO dto) {
         if (dto.getParentPin() == null || !dto.getParentPin().matches("^\\d{6}$")) {
             throw new BusinessException("家长PIN必须是6位数字");

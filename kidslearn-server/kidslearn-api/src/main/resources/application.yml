@@ -70,3 +70,12 @@ payment:
 order:
   cleanup:
     timeout-minutes: ${ORDER_CLEANUP_TIMEOUT_MINUTES:30}
+
+# pnkx 统一登录（SSO）：issuer/client/secret 三项齐备才启用
+# 各项在 pnkx「SSO应用管理」注册 client_id=kids-learn 后获得
+sso:
+  issuer: ${SSO_ISSUER:http://localhost:8068}
+  client-id: ${SSO_CLIENT_ID:kids-learn}
+  client-secret: ${SSO_CLIENT_SECRET:}
+  # 登录成功后携带令牌（URL fragment）回跳的前端地址
+  frontend-uri: ${SSO_FRONTEND_URI:http://localhost:9084}
