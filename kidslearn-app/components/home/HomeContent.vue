@@ -303,7 +303,7 @@ async function fetchCheckinStatus() {
     const res = await getCheckinStatus()
     if (res) {
       checkinDone.value = res.checkedIn || false
-      checkinStreak.value = res.streak || 0
+      checkinStreak.value = Math.max(0, (res.streak || 0) - (checkinDone.value ? 0 : 1))
     }
   } catch (e) {
     // ignore

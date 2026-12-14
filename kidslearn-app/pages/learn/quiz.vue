@@ -30,36 +30,44 @@
 
       <!-- 答题屏 -->
       <view v-if="screen === 'quiz'" class="screen quiz-screen">
-        <!-- 顶部栏 -->
         <view class="quiz-topbar">
-          <view class="close-btn" @tap="exitQuiz">
-            <text>退出</text>
+          <view class="quiz-toolbar">
+            <button class="close-btn" role="button" @tap="exitQuiz">‹ 退出</button>
+            <view class="quiz-identity">
+              <text class="quiz-phase">{{ isPractice ? '专项练习' : challengeId ? '挑战赛' : '闯关航线 · 03 答题' }}</text>
+              <text class="quiz-round">{{ levelName }}</text>
+            </view>
+            <view class="quiz-tools">
+              <button v-if="currentQuestion.interactionType === 'single'" class="hint-btn" role="button"
+                :class="{ used: hintUsed }" :disabled="hintUsed || hintLoading || !!selectedAnswer" @tap="useHint">
+                {{ hintUsed ? '提示已用' : hintLoading ? '加载提示…' : '查看提示' }}
+              </button>
+              <view class="timer" :class="{ warning: timeLimit > 0 && countdown <= 10 }">
+                <text class="timer-label">{{ timeLimit > 0 ? '剩余' : '用时' }}</text>
+                <text>{{ timeLimit > 0 ? countdown : usedTimeInQuiz }} 秒</text>
+              </view>
+            </view>
           </view>
           <view class="quiz-progress">
-            <tn-line-progress :percent="(currentIndex + 1) / totalQuestions * 100" active-color="#4A90D9" :height="10" :show-percent="false" />
-          </view>
-          <view class="hint-btn" :class="{ used: hintUsed }" @tap="useHint">
-            <text>{{ hintUsed ? '提示已用' : '查看提示' }}</text>
-          </view>
-          <view class="timer" :class="{ warning: timeLimit > 0 && countdown <= 10 }">
-            <text v-if="timeLimit > 0">{{ countdown }}s</text>
-            <text v-else>{{ usedTimeInQuiz }}s</text>
+            <text class="question-count">第 {{ currentIndex + 1 }} / {{ totalQuestions }} 题</text>
+            <view class="quiz-track" role="progressbar" aria-label="答题进度" :aria-valuenow="currentIndex + 1" :aria-valuemax="totalQuestions">
+              <view class="quiz-fill" :style="{ width: ((currentIndex + 1) / totalQuestions * 100) + '%' }"></view>
+            </view>
           </view>
         </view>
 
-        <!-- 题目区域 -->
         <view class="question-area">
-          <view class="question-speech" :class="{ speaking: isSpeaking }" @tap="questionToSpeech()">
-            <text class="question-audio-label">听题</text>
-            <view class="sound-wave" :class="{ silent: !isSpeaking }">
-              <template v-if="isSpeaking">
+          <view class="question-heading">
+            <text class="question-kind">{{ questionTypeLabel }}</text>
+            <button class="question-speech" :class="{ speaking: isSpeaking }" role="button" @tap="questionToSpeech()">
+              <view class="sound-wave" v-if="isSpeaking" aria-hidden="true">
                 <view class="sound-bar" v-for="i in 4" :key="i"></view>
-              </template>
-            </view>
-            <text class="speech-hint">{{ isSpeaking ? '正在播放...' : '点这里听题' }}</text>
+              </view>
+              <text v-else aria-hidden="true">♫</text>
+              <text class="speech-hint">{{ isSpeaking ? '正在播放' : '听题' }}</text>
+            </button>
           </view>
-          <text class="question-count">第 {{ currentIndex + 1 }} / {{ totalQuestions }} 题</text>
-          <view class="question-text text-title text-bold" @tap="questionToSpeech()">
+          <view class="question-text" @tap="questionToSpeech()">
             <rich-text :nodes="currentQuestion.nodes" />
           </view>
 
@@ -70,7 +78,12 @@
               :key="i"
               class="option-btn"
               :class="getOptionClass(opt)"
+              role="button"
+              :tabindex="getOptionClass(opt) === 'eliminated' || selectedAnswer ? -1 : 0"
+              :aria-disabled="getOptionClass(opt) === 'eliminated' || !!selectedAnswer"
               @tap="selectOption(opt)"
+              @keydown.enter.prevent="selectOption(opt)"
+              @keydown.space.prevent="selectOption(opt)"
             >
               <text class="option-label" v-if="opt.label">{{ opt.label }}</text>
               <rich-text class="option-text" :nodes="opt.nodes" />
@@ -656,6 +669,9 @@ const totalQuestions = computed(() => questions.value.length)
 const currentQuestion = computed(() => {
   return questions.value[currentIndex.value] || { emoji: '❓', interactionType: 'single', text: '', plainText: '', nodes: [], options: [] }
 })
+const questionTypeLabel = computed(() => ({
+  single: '选择答案', fill: '填写答案', order: '拖动排序', match: '连线配对', voice: '语音跟读'
+}[currentQuestion.value.interactionType] || '本题'))
 const correctCount = ref(0)
 const totalScore = ref(0)
 const earnedStars = ref(0)
@@ -871,6 +887,7 @@ function startVoicePractice() {
 }
 
 function selectOption(opt) {
+  if (eliminatedOptions.value.has(opt.label)) return
   if (isPractice.value) {
     // 练习模式：已提交则锁定，未提交则提交
     if (userAnswers.value[currentIndex.value]) return
@@ -1351,7 +1368,8 @@ onUnmounted(() => {
 })
 
 // 拦截系统返回键（App 端硬件返回 / 手势返回），走 exitQuiz 的二次确认 + 兜底结算流程
-onBackPress(() => {
+onBackPress((event) => {
+  if (event?.from === 'navigateBack' || isExiting.value) return false
   exitQuiz()
   return true
 })
@@ -2278,5 +2296,55 @@ onBackPress(() => {
   .result-actions { flex-direction: column; }
   .card-grid { grid-template-columns: repeat(5, 1fr); gap: 8px; }
   .grid-cell { font-size: 14px; }
+}
+.quiz-container { background: transparent; }
+.quiz-container:not(.has-bottom-nav) { height: auto; overflow: visible; }
+.quiz-container:not(.has-bottom-nav) .quiz-screen { height: auto; overflow: visible; }
+.quiz-screen { max-width: 940px; margin: 0 auto; padding: 0; gap: 14px; }
+.quiz-topbar { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin: 0; padding: 13px 18px; border-radius: 20px; background: #fff; }
+.quiz-toolbar,.quiz-tools,.quiz-progress { display: flex; align-items:center; gap: 10px; min-width: 0; }
+.quiz-identity { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.quiz-phase { color:#315ba5; font-size:12px; font-weight:800; line-height:1.2; }
+.quiz-round { font-size:17px; font-weight:850; line-height:1.25; white-space: nowrap; text-overflow: ellipsis; overflow:hidden; color:#233952; }
+.quiz-progress { align-items: center; }
+.question-count { width:auto; min-height:0; padding:0; background:none; color:#345474; font-size:13px; white-space:nowrap; }
+.quiz-track { flex:1; height:7px; min-width:10px; background:#e7eef7; border-radius:999px; overflow:hidden; }
+.quiz-fill { height:100%; background:linear-gradient(90deg,#396bc5,#628cdb); border-radius:inherit; }
+.close-btn,.hint-btn,.question-speech { margin:0; padding:6px 10px; min-height:44px; width:auto; height:auto; border:0; border-radius:12px; line-height:1.25; font-size:13px; font-weight:800; }
+.close-btn::after,.hint-btn::after,.question-speech::after { border:0; }
+.close-btn { background:#edf2f8; color:#344b68; }
+.hint-btn { background:#fff0df; color:#81420f; }
+.hint-btn[disabled] { background:#f2f4f6; color:#5b697a; pointer-events:none; }
+.timer { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-width:58px; min-height:44px; padding:5px 7px; background:#edf4ff; color:#254e94; font-size:13px; line-height:1.2; border-radius:12px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.timer-label { font-size:10px; }
+.question-area { width:100%; max-width:none; align-items:stretch; flex:0 0 auto; min-height:0; padding:20px clamp(14px,3vw,28px) 24px; gap:16px; border-radius:22px; background:#fff; overflow:visible; }
+.has-bottom-nav .question-area { flex:1 1 auto; overflow-y:auto; }
+.question-heading { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-shrink:0; }
+.question-kind { background:#edf3fe; color:#254e94; font-size:12px; padding:5px 10px; font-weight:800; border-radius:999px; }
+.question-speech { display:flex; flex-direction:row; align-items:center; gap:7px; color:#284e91; }
+.question-speech .speech-hint { color:inherit; }
+.question-speech .sound-wave { height:18px; }
+.question-text { text-align:left; color:#1d3047; font-size:clamp(21px,2.4vw,31px); font-weight:850; overflow-wrap:anywhere; line-height:1.48; }
+.question-text :deep(img), .option-text :deep(img) { max-width:100%; height:auto; }
+.options-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.option-btn { min-width:0; min-height:66px; padding:12px 14px; background:#f9fbfe; border:1px solid #dce7f5; }
+.option-btn:focus-visible, .close-btn:focus-visible, .hint-btn:focus-visible, .question-speech:focus-visible { outline:2px solid #204b99; outline-offset:2px; }
+.option-label { flex:0 0 32px; background:#eaf1fc; color:#294d8c; }
+.option-text { min-width:0; overflow-wrap:anywhere; }
+.fill-panel,.voice-panel,.order-panel-wrapper,.match-panel-wrapper { align-self:center; max-width:100%; box-sizing:border-box; }
+.quiz-bottom-nav { border-radius:16px; }
+@media (max-width: 640px) {
+  .quiz-topbar { padding:9px 10px; border-radius:15px; }
+  .quiz-toolbar,.quiz-tools,.quiz-progress { gap:6px; }
+  .quiz-phase { font-size:10px; }
+  .quiz-round { font-size:13px; }
+  .close-btn,.hint-btn { font-size:12px; padding:5px 7px; }
+  .timer { min-width:40px; padding:4px; font-size:12px; }
+  .question-area { padding:12px 12px 16px; border-radius:17px; gap:12px; }
+  .options-grid { grid-template-columns:minmax(0,1fr); gap:8px; }
+  .option-btn { min-height:54px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sound-bar { animation:none; }
 }
 </style>

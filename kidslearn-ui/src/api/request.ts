@@ -103,12 +103,15 @@ export type AiProviderConfig = {
   maxTokens?: number
 }
 
+export type AiRemovedProvider = { provider: string; category: AiCategoryGroup['type'] }
+
 export type AiConfigPayload = {
   provider: string
   imageProvider: string
   ttsProvider: string
   timeout: number
   providers: AiProviderConfig[]
+  removedProviders?: AiRemovedProvider[]
 }
 
 export type AiCategoryGroup = {

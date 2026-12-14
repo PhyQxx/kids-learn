@@ -1,8 +1,8 @@
 <template>
   <div class="ai-config-page">
     <AdminPageHeader title="AI 配置" description="按功能分类管理 AI 服务商，配置保存到数据库。">
-  <template #secondary><el-button :icon="Refresh" @click="fetchData" :loading="loading">刷新</el-button></template>
-  <template #primary><el-button type="primary" :icon="Check" @click="handleSave" :loading="saving">保存</el-button></template>
+  <template #secondary><el-button :icon="Refresh" @click="fetchData()" :loading="loading" :disabled="saving">刷新</el-button></template>
+  <template #primary><el-button type="primary" :icon="Check" @click="handleSave" :loading="saving" :disabled="loading || !categories.length">保存</el-button></template>
 </AdminPageHeader>
 
     <!-- 全局设置 -->
@@ -15,8 +15,10 @@
       </el-form>
     </section>
 
+    <el-alert v-if="pendingRemovals.length" :title="`待保存删除：共 ${pendingRemovals.length} 项`" type="warning" :closable="false" show-icon />
+
     <!-- 分类 Tab -->
-    <section class="category-section" v-loading="loading">
+    <section class="category-section" v-loading="loading || saving">
       <el-empty v-if="!loading && !categories.length" description="暂未返回服务分类，可刷新配置重试。" />
       <el-tabs v-else v-model="activeTab" type="border-card">
         <el-tab-pane
@@ -30,7 +32,7 @@
               <span class="toolbar-label">默认服务商：</span>
               <el-select v-model="formDefaults[cat.type]" style="width: 200px">
                 <el-option
-                  v-for="p in cat.providers"
+                  v-for="p in cat.providers.filter(item => item.provider.trim())"
                   :key="p.provider"
                   :label="p.name || p.provider"
                   :value="p.provider"
@@ -44,7 +46,7 @@
             <el-table-column label="服务商" min-width="150">
               <template #default="{ row }">
                 <el-input v-model="row.name" placeholder="显示名称" style="margin-bottom:4px" />
-                <el-input v-model="row.provider" placeholder="标识符(英文)" size="small" />
+                <el-input v-model="row.provider" placeholder="标识符(英文)" size="small" :disabled="Boolean(originalId(row))" />
               </template>
             </el-table-column>
             <el-table-column :label="cat.type === 'tts' ? '命令路径 / API 地址' : 'API 地址'" min-width="240">
@@ -104,11 +106,11 @@
 
 <script setup lang="ts">
 import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref, toRaw } from 'vue'
 import { Check, Refresh } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { getAiConfig, saveAiConfig, testAiProvider } from '@/api/request'
-import type { AiProviderConfig, AiCategoryGroup } from '@/api/request'
+import type { AiProviderConfig, AiCategoryGroup, AiRemovedProvider } from '@/api/request'
 
 const loading = ref(false)
 const saving = ref(false)
@@ -126,28 +128,45 @@ const formDefaults = reactive<Record<string, string>>({
 
 // 分类数据
 const categories = ref<AiCategoryGroup[]>([])
+const pendingRemovals = ref<AiRemovedProvider[]>([])
+const savedIds = new WeakMap<object, string>()
+function originalId(row: AiProviderConfig) { return savedIds.get(toRaw(row)) }
+function slotKey(category: string, provider: string) {
+  return (category === 'tts' ? 'tts' : 'ai') + ':' + provider.trim().toLowerCase()
+}
 
 const CATEGORY_ICONS: Record<string, string> = { text: '✍️', image: '🎨', tts: '🗣️' }
 function categoryIcon(type: string) { return CATEGORY_ICONS[type] || '📦' }
 
-async function fetchData() {
+async function fetchData(confirmRemovals: AiRemovedProvider[] = []): Promise<boolean> {
+  if (loading.value) return false
   loading.value = true
   try {
     const res = await getAiConfig()
-    if (res.code === 200) {
-      form.timeout = res.data.timeout
-      formDefaults.text = res.data.provider || 'deepseek'
-      formDefaults.image = res.data.imageProvider || 'zhipu'
-      formDefaults.tts = res.data.ttsProvider || 'mimo'
-      categories.value = res.data.categories.map(cat => ({
-        ...cat,
-        providers: cat.providers.map(p => ({ ...p, apiKey: '' })),
-      }))
-    } else {
-      ElMessage.error(res.msg || '加载失败')
+    if (res.code !== 200) return false
+    const returned = res.data.categories
+    if (confirmRemovals.some(entry => returned.some(cat => cat.providers.some(
+      p => slotKey(cat.type, p.provider) === slotKey(entry.category, entry.provider)
+    )))) {
+      ElMessage.error('服务商删除未生效，请检查后端版本后重试。')
+      return false
     }
+    form.timeout = res.data.timeout
+    formDefaults.text = returned.find(cat => cat.type === 'text')?.defaultProvider || res.data.provider || 'deepseek'
+    formDefaults.image = returned.find(cat => cat.type === 'image')?.defaultProvider || res.data.imageProvider || 'zhipu'
+    formDefaults.tts = returned.find(cat => cat.type === 'tts')?.defaultProvider || 'mimo'
+    categories.value = returned.map(cat => ({
+      ...cat,
+      providers: cat.providers.map(p => {
+        const row = { ...p, apiKey: '' }
+        savedIds.set(row, p.provider)
+        return row
+      }),
+    }))
+    pendingRemovals.value = []
+    return true
   } catch {
-    // interceptor shows error
+    return false
   } finally {
     loading.value = false
   }
@@ -170,8 +189,16 @@ function addProvider(category: string) {
 }
 
 function removeProvider(cat: AiCategoryGroup, row: AiProviderConfig) {
+  if (saving.value || loading.value) return
+  const id = originalId(row)
+  if (id && slotKey(cat.type, formDefaults[cat.type]) === slotKey(cat.type, id)) {
+    ElMessage.warning('请先选择该分类的其他默认服务商，再删除。')
+    return
+  }
   const idx = cat.providers.indexOf(row)
-  if (idx >= 0) cat.providers.splice(idx, 1)
+  if (idx < 0) return
+  cat.providers.splice(idx, 1)
+  if (id) pendingRemovals.value.push({ category: cat.type, provider: id })
 }
 
 async function handleTest(provider: AiProviderConfig) {
@@ -185,26 +212,30 @@ async function handleTest(provider: AiProviderConfig) {
 }
 
 async function handleSave() {
+  if (saving.value || loading.value || !categories.value.length) return
   saving.value = true
   try {
     // 扁平化所有 providers
     const allProviders: AiProviderConfig[] = []
     for (const cat of categories.value) {
       for (const p of cat.providers) {
-        allProviders.push({ ...p, category: cat.type, enabled: true })
+        if (!originalId(p) && !p.provider.trim() && !p.name?.trim() && !p.baseUrl?.trim() && !p.model?.trim() && !p.apiKey?.trim()) continue
+        allProviders.push({ ...p, category: cat.type })
       }
     }
 
+    const retained = new Set(allProviders.map(p => slotKey(p.category || 'text', p.provider)))
+    const removedProviders = pendingRemovals.value.filter(p => !retained.has(slotKey(p.category, p.provider)))
     const res = await saveAiConfig({
       provider: formDefaults.text,
       imageProvider: formDefaults.image,
       ttsProvider: formDefaults.tts,
       timeout: form.timeout,
       providers: allProviders,
+      removedProviders,
     })
     if (res.code === 200) {
-      ElMessage.success('保存成功')
-      await fetchData()
+      if (await fetchData(removedProviders)) ElMessage.success('保存成功')
     } else {
       ElMessage.error(res.msg || '保存失败')
     }
@@ -215,7 +246,7 @@ async function handleSave() {
   }
 }
 
-onMounted(() => fetchData())
+onMounted(() => { void fetchData() })
 </script>
 
 <style scoped>

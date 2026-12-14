@@ -14,10 +14,14 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -78,12 +82,80 @@ public class AdminAiConfigController {
 
     @Operation(summary = "保存AI配置")
     @PostMapping("/config")
+    @Transactional
     public R<Void> save(@RequestBody AiConfigRequest request) {
         if (request == null) {
             return R.fail("请求不能为空");
         }
 
         Map<String, AppConfig> existing = loadAllConfigs();
+
+        // Validate everything before writing. Omission from an older client is not deletion.
+        Map<String, String> knownProviders = new LinkedHashMap<>();
+        for (CategoryGroup group : buildCategories(existing)) {
+            for (ProviderConfig item : group.getProviders()) {
+                knownProviders.put(providerPrefix(group.getType(), item.getProvider()), group.getType());
+            }
+        }
+        Map<String, String> retained = new LinkedHashMap<>();
+        if (request.getProviders() != null) {
+            for (ProviderConfig provider : request.getProviders()) {
+                if (provider == null || !isProviderKey(trim(provider.getProvider()))) {
+                    return R.fail("请填写有效的服务商标识，只能包含字母、数字、下划线和短横线");
+                }
+                String category = categoryOf(provider);
+                if (!validCategory(category) || retained.putIfAbsent(providerPrefix(category, trim(provider.getProvider())).toLowerCase(Locale.ROOT), category) != null) {
+                    return R.fail("服务商分类无效或标识重复");
+                }
+            }
+        }
+
+        List<RemovedProvider> removals = request.getRemovedProviders() == null ? List.of() : request.getRemovedProviders();
+        Set<String> deleted = new HashSet<>();
+        for (RemovedProvider removal : removals) {
+            if (removal == null || !validCategory(removal.getCategory()) || !isProviderKey(trim(removal.getProvider()))) {
+                return R.fail("要删除的服务商标识或分类无效");
+            }
+            String key = trim(removal.getProvider());
+            String category = removal.getCategory();
+            String prefix = providerPrefix(category, key);
+            if (!category.equals(knownProviders.get(prefix)) && !isDeleted(existing, prefix)) {
+                return R.fail("找不到要删除的服务商，请刷新配置后重试");
+            }
+            if (retained.containsKey(prefix.toLowerCase(Locale.ROOT))) return R.fail("同一个服务商不能同时保存和删除");
+            String defaultKey = switch (category) {
+                case "image" -> aiImgProviderKey();
+                case "tts" -> TTS_PROVIDER_KEY;
+                default -> AI_PROVIDER_KEY;
+            };
+            String requestedDefault = switch (category) {
+                case "image" -> request.getImageProvider();
+                case "tts" -> request.getTtsProvider();
+                default -> request.getProvider();
+            };
+            String defaultValue = switch (category) {
+                case "image" -> "zhipu";
+                case "tts" -> "mimo";
+                default -> "deepseek";
+            };
+            String effective = isBlank(requestedDefault) ? val(existing, defaultKey, defaultValue) : requestedDefault.trim();
+            if (key.equalsIgnoreCase(effective)) return R.fail("请先为当前分类选择其他默认服务商，再删除");
+            deleted.add(prefix);
+        }
+        if (!deleted.isEmpty()) {
+            for (String category : List.of("text", "image", "tts")) {
+                String requestedDefault = switch (category) {
+                    case "image" -> request.getImageProvider();
+                    case "tts" -> request.getTtsProvider();
+                    default -> request.getProvider();
+                };
+                if (isBlank(requestedDefault)) continue;
+                String prefix = providerPrefix(category, requestedDefault.trim());
+                if (deleted.contains(prefix) || (!category.equals(retained.get(prefix.toLowerCase(Locale.ROOT))) && !category.equals(knownProviders.get(prefix)))) {
+                    return R.fail("默认服务商必须是该分类中保留的服务商");
+                }
+            }
+        }
 
         // 保存默认服务商
         if (!isBlank(request.getProvider()))        upsert(existing, AI_PROVIDER_KEY, request.getProvider().trim(), "文字默认服务商");
@@ -93,21 +165,10 @@ public class AdminAiConfigController {
         // 保存所有 provider 配置（文字 + 图片 + TTS 统一处理）
         if (request.getProviders() != null) {
             for (ProviderConfig provider : request.getProviders()) {
-                if (provider == null || isBlank(provider.getProvider())) continue;
                 String providerKey = provider.getProvider().trim();
-                if (!isProviderKey(providerKey)) {
-                    return R.fail("服务商标识只能包含字母、数字、下划线和短横线");
-                }
-                String category = provider.getCategory() != null ? provider.getCategory().trim() : "text";
-                log.info("Saving provider: key={}, category={}, name={}", providerKey, category, provider.getName());
-                String prefix;
-                if ("tts".equals(category)) {
-                    prefix = TTS_PREFIX + providerKey + ".";
-                } else if ("image".equals(category)) {
-                    prefix = AI_PREFIX + providerKey + ".";
-                } else {
-                    prefix = AI_PREFIX + providerKey + ".";
-                }
+                String category = categoryOf(provider);
+                String prefix = providerPrefix(category, providerKey);
+                if (isDeleted(existing, prefix)) upsert(existing, prefix + "deleted", "0", "恢复显示该服务商");
                 upsert(existing, prefix + "enabled", provider.isEnabled() ? "1" : "0", providerKey + " 启用状态");
                 upsert(existing, prefix + "base_url", trim(provider.getBaseUrl()), providerKey + " API地址");
                 upsert(existing, prefix + "model", trim(provider.getModel()), providerKey + " 模型名称");
@@ -136,6 +197,11 @@ public class AdminAiConfigController {
         // 保存 TTS 默认引擎
         if (!isBlank(request.getTtsProvider())) {
             upsert(existing, TTS_PROVIDER_KEY, request.getTtsProvider().trim(), "TTS默认引擎");
+        }
+
+        for (String prefix : deleted) {
+            upsert(existing, prefix + "deleted", "1", "隐藏已移除的服务商");
+            upsert(existing, prefix + "enabled", "0", "停用已移除的服务商");
         }
 
         questionAudioProperties.refresh();
@@ -187,9 +253,10 @@ public class AdminAiConfigController {
         Map<String, String> builtKeys = new LinkedHashMap<>();
         for (ProviderSeed seed : PROVIDER_SEEDS) {
             String prefix = "tts".equals(seed.type()) ? TTS_PREFIX : AI_PREFIX;
+            if (isDeleted(configs, prefix + seed.provider() + ".")) continue;
             ProviderConfig p = new ProviderConfig();
             p.setProvider(seed.provider());
-            p.setName(seed.name());
+            p.setName(val(configs, prefix + seed.provider() + ".name", seed.name()));
             p.setCategory(seed.type());
             p.setBaseUrl(val(configs, prefix + seed.provider() + ".base_url", seed.baseUrl()));
             p.setModel(val(configs, prefix + seed.provider() + ".model", seed.model()));
@@ -213,9 +280,9 @@ public class AdminAiConfigController {
         String imageDefaultProvider = val(configs, aiImgProviderKey(), "zhipu");
         Map<String, String> discoveredProviders = new LinkedHashMap<>();
         for (String configKey : configs.keySet()) {
-            if (!configKey.startsWith(AI_PREFIX)) continue;
+            if (!configKey.startsWith(AI_PREFIX) || configKey.equals(aiImgProviderKey())) continue;
             String providerKey = parseProviderKey(configKey, AI_PREFIX);
-            if (providerKey == null) continue;
+            if (providerKey == null || isDeleted(configs, AI_PREFIX + providerKey + ".")) continue;
             String lookupText = "text:" + providerKey;
             String lookupImage = "image:" + providerKey;
             if (builtKeys.containsKey(lookupText) || builtKeys.containsKey(lookupImage)) continue;
@@ -223,20 +290,19 @@ public class AdminAiConfigController {
         }
         
         // 第二步：为每个发现的 provider 确定分类并添加
-        log.info("Dynamic AI providers discovered: {}, imageDefaultProvider={}", discoveredProviders.keySet(), imageDefaultProvider);
         for (String providerKey : discoveredProviders.keySet()) {
             // 判断分类：检查 category 配置，或者是图片默认服务商
             String savedCategory = val(configs, AI_PREFIX + providerKey + ".category", "");
-            log.info("Provider '{}': savedCategory='{}', isImageDefault={}", providerKey, savedCategory, providerKey.equals(imageDefaultProvider));
             String category;
-            if ("image".equals(savedCategory)) {
+            if ("text".equals(savedCategory)) {
+                category = "text";
+            } else if ("image".equals(savedCategory)) {
                 category = "image";
             } else if (providerKey.equals(imageDefaultProvider)) {
                 category = "image";
             } else {
                 category = "text";
             }
-            log.info("Provider '{}' assigned to category: {}", providerKey, category);
             
             ProviderConfig p = new ProviderConfig();
             p.setProvider(providerKey);
@@ -259,7 +325,7 @@ public class AdminAiConfigController {
             if (!configKey.startsWith(TTS_PREFIX)) continue;
             String providerKey = parseProviderKey(configKey, TTS_PREFIX);
             if (providerKey == null || "provider".equals(providerKey)) continue;
-            if (builtKeys.containsKey("tts:" + providerKey)) continue;
+            if (builtKeys.containsKey("tts:" + providerKey) || isDeleted(configs, TTS_PREFIX + providerKey + ".")) continue;
             ProviderConfig p = new ProviderConfig();
             p.setProvider(providerKey);
             p.setName(providerKey);
@@ -271,6 +337,7 @@ public class AdminAiConfigController {
             p.setApiKeyConfigured(!isBlank(val(configs, TTS_PREFIX + providerKey + ".api_key", "")));
             p.setVoice(val(configs, TTS_PREFIX + providerKey + ".voice", ""));
             grouped.get("tts").add(p);
+            builtKeys.put("tts:" + providerKey, "tts");
         }
 
         // TTS 默认引擎
@@ -325,6 +392,22 @@ public class AdminAiConfigController {
         return config.getConfigValue().trim();
     }
 
+    private static String categoryOf(ProviderConfig provider) {
+        return isBlank(provider.getCategory()) ? "text" : provider.getCategory().trim();
+    }
+
+    private static boolean validCategory(String category) {
+        return "text".equals(category) || "image".equals(category) || "tts".equals(category);
+    }
+
+    private static String providerPrefix(String category, String provider) {
+        return ("tts".equals(category) ? TTS_PREFIX : AI_PREFIX) + provider + ".";
+    }
+
+    private static boolean isDeleted(Map<String, AppConfig> configs, String prefix) {
+        return "1".equals(val(configs, prefix + "deleted", "0"));
+    }
+
     private static int parseTimeout(String value) {
         try { return Integer.parseInt(value); } catch (NumberFormatException e) { return DEFAULT_TIMEOUT; }
     }
@@ -364,6 +447,13 @@ public class AdminAiConfigController {
         private String ttsProvider;     // TTS 默认引擎
         private Integer timeout;
         private List<ProviderConfig> providers;
+        private List<RemovedProvider> removedProviders;
+    }
+
+    @Data
+    public static class RemovedProvider {
+        private String category;
+        private String provider;
     }
 
     @Data

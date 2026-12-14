@@ -14,7 +14,9 @@ import com.kidslearn.api.service.AiService;
 import com.kidslearn.api.service.impl.AdminOperationLogService;
 import com.kidslearn.api.service.impl.QuestionAudioProperties;
 import com.kidslearn.common.result.R;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -116,6 +118,82 @@ class AdminAiConfigControllerTest {
         verify(mapper, org.mockito.Mockito.atLeastOnce()).updateById(updateCaptor.capture());
         assertFalse(updateCaptor.getAllValues().stream()
             .anyMatch(item -> "ai.deepseek.api_key".equals(item.getConfigKey())));
+    }
+
+    @Test
+    void deletionSurvivesReloadForBuiltInAndCustomProvidersWithoutChangingKeys() {
+        AppConfigMapper mapper = mock(AppConfigMapper.class);
+        Map<String, AppConfig> store = new LinkedHashMap<>();
+        for (AppConfig c : List.of(
+            config(1L, "ai.provider", "deepseek"),
+            config(2L, "ai.image.provider", "zhipu"),
+            config(3L, "ai.custom-one.api_key", "existing-fake-secret"),
+            config(4L, "tts.demo.voice", "synthetic-voice"),
+            config(5L, "tts.demo.enabled", "1")
+        )) store.put(c.getConfigKey(), c);
+        when(mapper.selectList(any())).thenAnswer(call -> List.copyOf(store.values()));
+        when(mapper.insert(any(AppConfig.class))).thenAnswer(call -> {
+            AppConfig c = call.getArgument(0);
+            c.setId(100L + store.size());
+            store.put(c.getConfigKey(), c);
+            return 1;
+        });
+        AdminAiConfigController controller = new AdminAiConfigController(mapper, mock(AdminOperationLogService.class),
+            mock(AiService.class), mock(QuestionAudioProperties.class));
+        assertTrue(hasProvider(controller, "text", "custom-one"));
+        assertTrue(hasProvider(controller, "text", "openai"));
+        assertFalse(hasProvider(controller, "text", "image"));
+        assertEquals(1L, controller.detail().getData().getCategories().stream()
+            .filter(c -> "tts".equals(c.getType())).flatMap(c -> c.getProviders().stream())
+            .filter(p -> "demo".equals(p.getProvider())).count());
+
+        AdminAiConfigController.AiConfigRequest request = new AdminAiConfigController.AiConfigRequest();
+        request.setRemovedProviders(List.of(removed("text", "custom-one"), removed("text", "openai"), removed("tts", "demo")));
+        assertEquals(200, controller.save(request).getCode());
+        assertFalse(hasProvider(controller, "text", "custom-one"));
+        assertFalse(hasProvider(controller, "text", "openai"));
+        assertFalse(hasProvider(controller, "tts", "demo"));
+        assertTrue(hasProvider(controller, "text", "deepseek"));
+        assertEquals("0", store.get("ai.custom-one.enabled").getConfigValue());
+        assertEquals("existing-fake-secret", store.get("ai.custom-one.api_key").getConfigValue());
+        assertEquals("zhipu", store.get("ai.image.provider").getConfigValue());
+        assertEquals(200, controller.save(request).getCode());
+
+        AdminAiConfigController.AiConfigRequest restore = new AdminAiConfigController.AiConfigRequest();
+        restore.setProviders(List.of(provider("custom-one", true, "https://example.invalid", "model", "")));
+        assertEquals(200, controller.save(restore).getCode());
+        assertTrue(hasProvider(controller, "text", "custom-one"));
+        assertEquals("existing-fake-secret", store.get("ai.custom-one.api_key").getConfigValue());
+    }
+
+    @Test
+    void refusesToRemoveDefaultOrApplyPartOfAnInvalidRequest() {
+        AppConfigMapper mapper = mock(AppConfigMapper.class);
+        when(mapper.selectList(any())).thenReturn(List.of(config(1L, "ai.provider", "deepseek")));
+        AdminAiConfigController controller = new AdminAiConfigController(mapper, mock(AdminOperationLogService.class),
+            mock(AiService.class), mock(QuestionAudioProperties.class));
+        AdminAiConfigController.AiConfigRequest request = new AdminAiConfigController.AiConfigRequest();
+        request.setTimeout(60);
+        request.setRemovedProviders(List.of(removed("text", "deepseek")));
+        assertFalse(controller.save(request).getCode() == 200);
+        request.setProvider("missing");
+        assertFalse(controller.save(request).getCode() == 200);
+        verify(mapper, org.mockito.Mockito.never()).insert(any(AppConfig.class));
+        verify(mapper, org.mockito.Mockito.never()).updateById(any(AppConfig.class));
+        request.setProvider("openai");
+        assertEquals(200, controller.save(request).getCode());
+    }
+
+    private static boolean hasProvider(AdminAiConfigController controller, String category, String provider) {
+        return controller.detail().getData().getCategories().stream().filter(c -> category.equals(c.getType()))
+            .flatMap(c -> c.getProviders().stream()).anyMatch(p -> provider.equals(p.getProvider()));
+    }
+
+    private static AdminAiConfigController.RemovedProvider removed(String category, String provider) {
+        var removal = new AdminAiConfigController.RemovedProvider();
+        removal.setCategory(category);
+        removal.setProvider(provider);
+        return removal;
     }
 
     private static AppConfig config(Long id, String key, String value) {
