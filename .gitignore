@@ -1,5 +1,12 @@
 # KidsLearn - 趣学星球
 
+# 本地环境变量（含真实凭据，禁止提交）
+kidslearn-server/.env*
+kidslearn-app/.env
+kidslearn-app/.env.*
+kidslearn-ui/.env
+kidslearn-ui/.env.*
+
 # 后端
 kidslearn-server/**/target/
 kidslearn-server/**/*.class
@@ -39,6 +46,7 @@ Thumbs.db
 .gstack/
 /.claude/settings.local.json
 /.superpowers/**
-/.zcode/**
 /docs/*
 /kidslearn-server/database/**
+/.zcode/
+/.workbuddy-ai/

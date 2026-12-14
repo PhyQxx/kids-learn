@@ -1,9 +1,9 @@
 spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: ${DB_URL}
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
+    url: ${KL_DB_URL}
+    username: ${KL_DB_USERNAME}
+    password: ${KL_DB_PASSWORD}
   data:
     redis:
       host: ${REDIS_HOST}

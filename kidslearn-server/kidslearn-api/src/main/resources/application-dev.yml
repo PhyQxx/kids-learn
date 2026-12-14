@@ -1,9 +1,9 @@
 spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: ${DB_URL:jdbc:mysql://mysql.pnkx.top:13306/kids_learn?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=GMT%2B8}
-    username: ${DB_USERNAME:root}
-    password: ${DB_PASSWORD:123456}
+    url: ${KL_DB_URL:jdbc:mysql://127.0.0.1:3306/kids_learn?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=GMT%2B8}
+    username: ${KL_DB_USERNAME:}
+    password: ${KL_DB_PASSWORD:}
 
 mybatis-plus:
   configuration:
@@ -14,10 +14,11 @@ logging:
   level:
     com.kidslearn: debug
 
+# 真实值通过环境变量注入，不要写回本文件
 ftp:
-  host: ${FTP_HOST:ftp.pnkx.top}
+  host: ${FTP_HOST:127.0.0.1}
   port: ${FTP_PORT:21}
-  username: ${FTP_USERNAME:admin}
-  password: ${FTP_PASSWORD:phy0316.}
+  username: ${FTP_USERNAME:}
+  password: ${FTP_PASSWORD:}
   path: ${FTP_PATH:/ftp/kids-learn}
-  site-url: ${FTP_SITE_URL:https://ftp.pnkx.top:8/ftp/kids-learn}
+  site-url: ${FTP_URL_PREFIX:}
