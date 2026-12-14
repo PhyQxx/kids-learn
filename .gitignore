@@ -47,6 +47,12 @@ Thumbs.db
 /.claude/settings.local.json
 /.superpowers/**
 /docs/*
+!/docs/FEATURES.md
+!/docs/SETUP.md
+!/docs/screenshots/
+/docs/screenshots/*
+!/docs/screenshots/*.png
+!/docs/screenshots/planet-mark.svg
 /kidslearn-server/database/**
 /.zcode/
 /.workbuddy-ai/
