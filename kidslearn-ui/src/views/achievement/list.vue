@@ -5,8 +5,8 @@
         <template #primary><el-button type="primary" @click="openDialog()">新增成就</el-button></template>
       </AdminPageHeader>
     </template>
-    <div ref="tableBox">
-    <el-table empty-text="暂无成就，可新增第一项" :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight">
+    <div>
+    <el-table empty-text="暂无成就，可新增第一项" :data="tableData" stripe v-loading="loading">
       <el-table-column label="图标" width="80">
         <template #default="{ row }">
           <button type="button" class="thumb-cell" :disabled="!isImageUrl(row.achieveIcon)" aria-label="预览图片" @click="previewImage(row.achieveIcon)">
@@ -122,10 +122,8 @@ import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getAchievementList, getAchievementDetail, saveAchievement, deleteAchievement } from '@/api/request'
-import { useTableHeight } from '@/composables/useTableHeight'
 import ImageInput from '@/components/ImageInput.vue'
 
-const { tableBox, tableMaxHeight } = useTableHeight()
 
 const URL_RE = /^(https?:|data:|\/\/|\/static\/)/
 function isImageUrl(value?: string) {

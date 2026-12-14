@@ -14,8 +14,8 @@
           </el-select>
       </AdminFilterBar>
     </template>
-    <div ref="tableBox">
-      <el-table empty-text="当前榜单暂无记录" :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight">
+    <div>
+      <el-table empty-text="当前榜单暂无记录" :data="tableData" stripe v-loading="loading">
         <el-table-column label="排名" width="80">
           <template #default="{ $index }">
             <div style="display:flex;align-items:center;gap:6px">
@@ -54,9 +54,7 @@ import AdminFilterBar from '@/components/admin/AdminFilterBar.vue'
 import { ref, onMounted } from 'vue'
 import { Refresh } from '@element-plus/icons-vue'
 import { getRankingList } from '@/api/request'
-import { useTableHeight } from '@/composables/useTableHeight'
 
-const { tableBox, tableMaxHeight } = useTableHeight()
 
 const loading = ref(false)
 const rankType = ref('weekly')

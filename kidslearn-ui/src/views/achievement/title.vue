@@ -5,8 +5,8 @@
         <template #primary><el-button type="primary" @click="openDialog()">新增称号</el-button></template>
       </AdminPageHeader>
     </template>
-    <div ref="tableBox">
-    <el-table empty-text="暂无称号，可新增第一项" :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight">
+    <div>
+    <el-table empty-text="暂无称号，可新增第一项" :data="tableData" stripe v-loading="loading">
       <el-table-column label="图标" width="70">
         <template #default="{ row }">
           <button type="button" class="thumb-cell" :disabled="!isImageUrl(row.titleIcon)" aria-label="预览图片" @click="previewImage(row.titleIcon)">
@@ -86,10 +86,8 @@ import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getTitleList, saveTitle, deleteTitle, getAchievementList } from '@/api/request'
-import { useTableHeight } from '@/composables/useTableHeight'
 import ImageInput from '@/components/ImageInput.vue'
 
-const { tableBox, tableMaxHeight } = useTableHeight()
 
 const URL_RE = /^(https?:|data:|\/\/|\/static\/)/
 function isImageUrl(value?: string) {

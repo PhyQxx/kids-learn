@@ -11,9 +11,9 @@
       </el-select>
       </AdminFilterBar>
     </template>
-    <div ref="tableBox">
+    <div>
 
-    <el-table empty-text="当前筛选条件下暂无操作记录" :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight">
+    <el-table empty-text="当前筛选条件下暂无操作记录" :data="tableData" stripe v-loading="loading">
       <el-table-column prop="adminUserId" label="操作人" width="100" />
       <el-table-column prop="module" label="模块" width="100" />
       <el-table-column prop="action" label="操作" width="100" />
@@ -35,9 +35,7 @@ import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
 import AdminFilterBar from '@/components/admin/AdminFilterBar.vue'
 import { ref, onMounted } from 'vue'
 import { getLogList } from '@/api/request'
-import { useTableHeight } from '@/composables/useTableHeight'
 
-const { tableBox, tableMaxHeight } = useTableHeight()
 
 const loading = ref(false)
 const tableData = ref<any[]>([])

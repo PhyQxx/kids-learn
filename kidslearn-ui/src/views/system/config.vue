@@ -12,14 +12,13 @@
     </AdminFilterBar>
     </template>
 
-    <section ref="tableBox">
-      <el-table :data="filteredRows" stripe v-loading="loading" :max-height="tableMaxHeight">
+    <section>
+      <el-table :empty-text="keyword || typeFilter !== '' ? '没有匹配的配置，请调整筛选条件' : '暂无配置'" :data="filteredRows" stripe v-loading="loading">
         <el-table-column label="配置项" min-width="260"><template #default="{ row }"><div class="config-name"><code>{{ row.configKey }}</code><small>{{ row.description || '暂无说明' }}</small></div></template></el-table-column>
         <el-table-column prop="configValue" label="当前值" min-width="240" show-overflow-tooltip><template #default="{ row }"><span :class="{ masked: isSensitive(row.configKey) }">{{ displayValue(row) }}</span></template></el-table-column>
         <el-table-column prop="configType" label="分组" width="110"><template #default="{ row }"><AdminStatusTag :label="row.configType === 1 ? '系统' : '运营'" :tone="row.configType === 1 ? 'info' : 'neutral'" /></template></el-table-column>
         <el-table-column label="操作" width="100"><template #default="{ row }"><el-button link type="primary" @click="openDialog(row)">编辑</el-button></template></el-table-column>
       </el-table>
-      <AdminEmptyState v-if="!loading && !filteredRows.length" :type="keyword || typeFilter !== '' ? 'filtered' : 'empty'" />
       <el-pagination v-if="total > 0" v-model:current-page="currentPage" class="pagination" :total="total" :page-size="pageSize" layout="total, prev, pager, next" @current-change="fetchData" />
     </section>
     <template #overlays>
@@ -48,7 +47,6 @@ import AdminListPage from '@/components/admin/AdminListPage.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getConfigList, saveConfig } from '@/api/request'
-import { useTableHeight } from '@/composables/useTableHeight'
 import AdminEmptyState from '@/components/admin/AdminEmptyState.vue'
 import AdminFilterBar from '@/components/admin/AdminFilterBar.vue'
 import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
@@ -56,7 +54,6 @@ import AdminStatusTag from '@/components/admin/AdminStatusTag.vue'
 
 type ConfigHistory = { id: string; configKey: string; configId: number | null; oldValue: string; newValue: string; description: string; changedAt: string }
 const HISTORY_KEY = 'admin_config_history'
-const { tableBox, tableMaxHeight } = useTableHeight()
 const loading = ref(false), saving = ref(false), dialogVisible = ref(false), historyVisible = ref(false)
 const tableData = ref<any[]>([]), total = ref(0), currentPage = ref(1), pageSize = ref(50)
 const keyword = ref(''), typeFilter = ref<number | ''>(''), originalValue = ref('')

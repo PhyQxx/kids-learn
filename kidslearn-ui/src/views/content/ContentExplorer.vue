@@ -1,5 +1,5 @@
 <template>
-  <AdminListPage class="content-explorer" compact-results>
+  <AdminListPage class="content-explorer">
     <template #heading>
       <AdminPageHeader title="闯关管理" :description="description">
         <template #primary>

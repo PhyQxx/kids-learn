@@ -14,8 +14,8 @@
     </template>
 
 
-    <section ref="tableBox">
-      <el-table :data="filteredRows" stripe v-loading="loading" :max-height="tableMaxHeight" @row-click="openDetail">
+    <section>
+      <el-table :empty-text="keyword || statusFilter !== '' || typeFilter !== '' ? '没有匹配的用户，请调整筛选条件' : '暂无用户'" :data="filteredRows" stripe v-loading="loading" @row-click="openDetail">
         <el-table-column label="用户" min-width="220">
           <template #default="{ row }"><div class="identity"><el-avatar :size="34">{{ (row.nickname || row.username || '?').slice(0, 1) }}</el-avatar><div><button type="button" class="identity-name" @click.stop="openDetail(row)">{{ row.nickname || row.username }}</button><small>@{{ row.username }}</small></div></div></template>
         </el-table-column>
@@ -24,7 +24,6 @@
         <el-table-column prop="status" label="状态" width="100"><template #default="{ row }"><AdminStatusTag :label="row.status === 1 ? '正常' : '已禁用'" :tone="row.status === 1 ? 'success' : 'danger'" /></template></el-table-column>
         <el-table-column label="操作" width="170" fixed="right"><template #default="{ row }"><el-button link type="primary" @click.stop="openDialog(row)">编辑</el-button><el-button link :type="row.status === 1 ? 'danger' : 'success'" @click.stop="toggleStatus(row)">{{ row.status === 1 ? '禁用' : '启用' }}</el-button></template></el-table-column>
       </el-table>
-      <AdminEmptyState v-if="!loading && !filteredRows.length" :type="keyword || statusFilter !== '' || typeFilter !== '' ? 'filtered' : 'empty'" />
       <el-pagination v-if="total > 0" v-model:current-page="currentPage" class="pagination" :total="total" :page-size="pageSize" layout="total, prev, pager, next" @current-change="fetchData" />
     </section>
     <template #overlays>
@@ -60,13 +59,11 @@ import AdminListPage from '@/components/admin/AdminListPage.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getUserList, saveUser, updateUserStatus } from '@/api/request'
-import { useTableHeight } from '@/composables/useTableHeight'
 import AdminEmptyState from '@/components/admin/AdminEmptyState.vue'
 import AdminFilterBar from '@/components/admin/AdminFilterBar.vue'
 import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
 import AdminStatusTag from '@/components/admin/AdminStatusTag.vue'
 
-const { tableBox, tableMaxHeight } = useTableHeight()
 const loading = ref(false), saving = ref(false), dialogVisible = ref(false), detailVisible = ref(false)
 const tableData = ref<any[]>([]), total = ref(0), currentPage = ref(1), pageSize = ref(20)
 const keyword = ref(''), statusFilter = ref<number | ''>(''), typeFilter = ref<number | ''>('')

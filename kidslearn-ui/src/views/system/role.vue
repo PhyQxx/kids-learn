@@ -6,8 +6,8 @@
     </AdminPageHeader>
     </template>
 
-    <div ref="tableBox">
-    <el-table :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight">
+    <div>
+    <el-table :data="tableData" stripe v-loading="loading">
       <el-table-column prop="roleName" label="角色名称" />
       <el-table-column prop="roleCode" label="角色代码" />
       <el-table-column prop="permissions" label="权限码" min-width="220" show-overflow-tooltip />
@@ -67,10 +67,8 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { getRoleList, saveRole, deleteRole } from '@/api/request'
 import { ROLE_PERMISSION_PRESETS, mergePermissionCodes } from '@/utils/adminPermissions'
 import { formatPermissionCodes, parsePermissionText } from '@/utils/adminPermissions'
-import { useTableHeight } from '@/composables/useTableHeight'
 import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
 
-const { tableBox, tableMaxHeight } = useTableHeight()
 
 const loading = ref(false)
 const saving = ref(false)

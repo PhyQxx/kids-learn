@@ -5,8 +5,8 @@
         <template #primary><el-button type="primary" @click="openDialog()">新增版本</el-button></template>
       </AdminPageHeader>
     </template>
-    <div ref="tableBox">
-    <el-table empty-text="暂无版本记录，可新增版本" :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight">
+    <div>
+    <el-table empty-text="暂无版本记录，可新增版本" :data="tableData" stripe v-loading="loading">
       <el-table-column prop="versionName" label="版本号" width="120" />
       <el-table-column prop="versionCode" label="版本编号" width="100" />
       <el-table-column prop="platform" label="平台" width="100">
@@ -92,9 +92,7 @@ import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { getVersionList, saveVersion, deleteVersion } from '@/api/request'
-import { useTableHeight } from '@/composables/useTableHeight'
 
-const { tableBox, tableMaxHeight } = useTableHeight()
 
 const loading = ref(false)
 const saving = ref(false)

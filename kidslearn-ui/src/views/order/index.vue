@@ -16,8 +16,8 @@
           </el-select>
       </AdminFilterBar>
     </template>
-    <div ref="tableBox">
-      <el-table empty-text="没有匹配的订单，请调整筛选条件" :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight">
+    <div>
+      <el-table empty-text="没有匹配的订单，请调整筛选条件" :data="tableData" stripe v-loading="loading">
         <el-table-column prop="orderNo" label="订单号" width="180" show-overflow-tooltip />
         <el-table-column prop="username" label="用户" width="120" />
         <el-table-column prop="planName" label="套餐" width="120" />
@@ -80,9 +80,7 @@ import AdminFilterBar from '@/components/admin/AdminFilterBar.vue'
 import { computed, ref, onMounted } from 'vue'
 import { Refresh } from '@element-plus/icons-vue'
 import { getOrderList } from '@/api/request'
-import { useTableHeight } from '@/composables/useTableHeight'
 
-const { tableBox, tableMaxHeight } = useTableHeight()
 
 const loading = ref(false)
 const tableData = ref<any[]>([])

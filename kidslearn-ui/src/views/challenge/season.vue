@@ -75,8 +75,8 @@
     <el-card class="list-card">
 
 
-      <div ref="tableBox">
-        <el-table empty-text="没有匹配的赛季，请调整筛选条件" :data="seasons" stripe v-loading="loading" :max-height="tableMaxHeight">
+      <div>
+        <el-table empty-text="没有匹配的赛季，请调整筛选条件" :data="seasons" stripe v-loading="loading">
           <el-table-column prop="seasonKey" label="赛季 Key" width="150" />
           <el-table-column prop="seasonName" label="赛季名称" min-width="180" show-overflow-tooltip />
           <el-table-column prop="startDate" label="开始日期" width="130">
@@ -218,9 +218,7 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { Refresh, MagicStick } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { getChallengeSeasonList, saveChallengeSeason, deleteChallengeSeason } from '@/api/request'
-import { useTableHeight } from '@/composables/useTableHeight'
 
-const { tableBox, tableMaxHeight } = useTableHeight()
 
 const loading = ref(false)
 const saving = ref(false)

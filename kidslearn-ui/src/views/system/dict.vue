@@ -11,8 +11,8 @@
       </AdminFilterBar>
     </template>
     <!-- 字典类型列表 -->
-    <div ref="tableBox">
-    <el-table empty-text="没有匹配的字典类型" :data="typeList" stripe v-loading="typeLoading" :max-height="tableMaxHeight" highlight-current-row @current-change="onTypeSelect">
+    <div>
+    <el-table empty-text="没有匹配的字典类型" :data="typeList" stripe v-loading="typeLoading" highlight-current-row @current-change="onTypeSelect">
       <el-table-column prop="dictName" label="字典名称" />
       <el-table-column prop="dictType" label="字典类型" />
       <el-table-column prop="status" label="状态" width="80">
@@ -102,9 +102,7 @@ import AdminFilterBar from '@/components/admin/AdminFilterBar.vue'
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getDictTypeList, saveDictType, deleteDictType, getDictDataList, saveDictData, deleteDictData } from '@/api/request'
-import { useTableHeight } from '@/composables/useTableHeight'
 
-const { tableBox, tableMaxHeight } = useTableHeight()
 
 // ==================== 字典类型 ====================
 const typeLoading = ref(false)

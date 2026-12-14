@@ -15,8 +15,8 @@
           </el-select>
       </AdminFilterBar>
     </template>
-    <div ref="tableBox">
-      <el-table empty-text="没有匹配的挑战，试试其他类型" :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight">
+    <div>
+      <el-table empty-text="没有匹配的挑战，试试其他类型" :data="tableData" stripe v-loading="loading">
         <el-table-column prop="id" label="ID" width="70" />
         <el-table-column prop="challengeName" label="挑战名称" min-width="150" />
         <el-table-column prop="challengeType" label="类型" width="100">
@@ -101,9 +101,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { Refresh } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getChallengeList, saveChallenge, deleteChallenge, getSubjectList } from '@/api/request'
-import { useTableHeight } from '@/composables/useTableHeight'
 
-const { tableBox, tableMaxHeight } = useTableHeight()
 
 const loading = ref(false)
 const saving = ref(false)

@@ -35,8 +35,8 @@
 
 
 
-    <div ref="tableBox">
-    <el-table empty-text="没有找到题目，请调整筛选条件或新增题目" ref="questionTableRef" :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight" @selection-change="handleSelectionChange">
+    <div>
+    <el-table empty-text="没有找到题目，请调整筛选条件或新增题目" ref="questionTableRef" :data="tableData" stripe v-loading="loading" @selection-change="handleSelectionChange">
       <el-table-column type="selection" width="50" />
       <el-table-column prop="subjectId" label="学科" width="100">
         <template #default="{ row }">{{ subjectLabel(row.subjectId) }}</template>
@@ -329,10 +329,8 @@ import RichContentEditor, { type RichEditorContext } from '@/components/RichCont
 import AdminBatchBar from '@/components/admin/AdminBatchBar.vue'
 import AdminFilterBar from '@/components/admin/AdminFilterBar.vue'
 import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
-import { useTableHeight } from '@/composables/useTableHeight'
 import { useAdminTaskStore } from '@/stores/adminTasks'
 
-const { tableBox, tableMaxHeight } = useTableHeight()
 const route = useRoute()
 const router = useRouter()
 const taskStore = useAdminTaskStore()

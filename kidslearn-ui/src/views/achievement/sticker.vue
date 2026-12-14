@@ -5,8 +5,8 @@
         <template #primary><el-button type="primary" @click="openDialog()">新增贴纸</el-button></template>
       </AdminPageHeader>
     </template>
-    <div ref="tableBox">
-    <el-table empty-text="暂无贴纸，可新增第一张" :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight">
+    <div>
+    <el-table empty-text="暂无贴纸，可新增第一张" :data="tableData" stripe v-loading="loading">
       <el-table-column label="贴纸" width="80">
         <template #default="{ row }">
           <button type="button" class="thumb-cell" :disabled="!isImageUrl(row.stickerUrl)" aria-label="预览图片" @click="previewImage(row.stickerUrl)">
@@ -68,10 +68,8 @@ import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getStickerList, saveSticker, deleteSticker, getStickerSeriesList } from '@/api/request'
-import { useTableHeight } from '@/composables/useTableHeight'
 import ImageInput from '@/components/ImageInput.vue'
 
-const { tableBox, tableMaxHeight } = useTableHeight()
 
 const URL_RE = /^(https?:|data:|\/\/|\/static\/)/
 function isImageUrl(value?: string) {
