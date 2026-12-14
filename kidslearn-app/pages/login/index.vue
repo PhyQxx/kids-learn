@@ -64,7 +64,9 @@ async function handleLogin() {
     useRealtimeStore().connect()
     uni.reLaunch({ url: getPostAuthRedirectUrl(res.userInfo) })
   } catch (e) {
-    loginError.value = e.msg || '登录失败，请检查账号密码'
+    loginError.value = e?.msg || e?.data?.msg || (e?.errMsg || e?.statusCode >= 500
+      ? '暂时无法连接登录服务，请稍后重试'
+      : '登录失败，请稍后重试')
   }
 }
 

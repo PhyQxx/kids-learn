@@ -1,19 +1,18 @@
 <template>
-  <el-card class="admin-crud-page admin-media-page">
-    <template #header>
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <span style="font-weight:700">宠物管理</span>
-        <el-button type="primary" @click="openDialog()">新增宠物</el-button>
-      </div>
+  <AdminListPage class="admin-media-page">
+    <template #heading>
+      <AdminPageHeader title="宠物管理" description="管理宠物种类和成长形态。" :count="total">
+        <template #primary><el-button type="primary" @click="openDialog()">新增宠物</el-button></template>
+      </AdminPageHeader>
     </template>
     <div ref="tableBox">
-    <el-table :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight">
+    <el-table empty-text="暂无宠物，可新增第一种" :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight">
       <el-table-column label="形象" width="80">
         <template #default="{ row }">
-          <div class="thumb-cell" @click="previewImage(row.baseImageUrl)">
-            <img v-if="isImageUrl(row.baseImageUrl)" :src="row.baseImageUrl" class="thumb-img" />
+          <button type="button" class="thumb-cell" :disabled="!isImageUrl(row.baseImageUrl)" aria-label="预览图片" @click="previewImage(row.baseImageUrl)">
+            <img v-if="isImageUrl(row.baseImageUrl)" :src="row.baseImageUrl" class="thumb-img" alt="" loading="lazy" />
             <span v-else class="thumb-emoji">{{ row.baseImageUrl || '-' }}</span>
-          </div>
+          </button>
         </template>
       </el-table-column>
       <el-table-column prop="petCode" label="宠物代码" />
@@ -36,11 +35,12 @@
         </template>
       </el-table-column>
     </el-table>
-    <el-pagination v-if="total > 0" style="margin-top:16px;justify-content:flex-end" :total="total" :page-size="pageSize"
+    <el-pagination v-if="total > 0" :total="total" :page-size="pageSize"
       v-model:current-page="currentPage" layout="total, prev, pager, next" @current-change="fetchData" />
     </div>
 
     <!-- 宠物编辑 -->
+    <template #overlays>
     <el-dialog v-model="dialogVisible" :title="editingId ? '编辑宠物' : '新增宠物'" width="500">
       <el-form :model="form" label-width="80px">
         <el-form-item label="宠物代码"><el-input v-model="form.petCode" /></el-form-item>
@@ -100,10 +100,14 @@
         </template>
       </el-dialog>
     </el-dialog>
-  </el-card>
+
+    </template>
+  </AdminListPage>
 </template>
 
 <script setup lang="ts">
+import AdminListPage from '@/components/admin/AdminListPage.vue'
+import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getPetList, savePet, deletePet, getPetEvolutions, savePetEvolution, deletePetEvolution } from '@/api/request'

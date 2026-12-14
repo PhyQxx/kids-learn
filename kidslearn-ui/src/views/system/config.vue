@@ -1,13 +1,18 @@
 <template>
-  <div class="config-page">
-    <AdminPageHeader title="系统配置" description="按用途管理运行参数，保存前核对差异，并保留本地回滚记录。" :count="total">
+  <AdminListPage>
+    <template #heading>
+      <AdminPageHeader title="系统配置" description="按用途管理运行参数，保存前核对差异，并保留本地回滚记录。" :count="total">
       <template #secondary><el-button :disabled="!history.length" @click="historyVisible = true">变更历史</el-button></template>
     </AdminPageHeader>
-    <AdminFilterBar :loading="loading" :collapsible="false" @search="applyFilters" @reset="resetFilters">
+    </template>
+    <template #filters>
+      <AdminFilterBar :loading="loading" :collapsible="false" @search="applyFilters" @reset="resetFilters">
       <el-input v-model="keyword" clearable placeholder="搜索配置键或说明" @keyup.enter="applyFilters" />
       <el-select v-model="typeFilter" clearable placeholder="全部类型"><el-option label="系统参数" :value="1" /><el-option label="运营参数" :value="2" /></el-select>
     </AdminFilterBar>
-    <section class="config-card" ref="tableBox">
+    </template>
+
+    <section ref="tableBox">
       <el-table :data="filteredRows" stripe v-loading="loading" :max-height="tableMaxHeight">
         <el-table-column label="配置项" min-width="260"><template #default="{ row }"><div class="config-name"><code>{{ row.configKey }}</code><small>{{ row.description || '暂无说明' }}</small></div></template></el-table-column>
         <el-table-column prop="configValue" label="当前值" min-width="240" show-overflow-tooltip><template #default="{ row }"><span :class="{ masked: isSensitive(row.configKey) }">{{ displayValue(row) }}</span></template></el-table-column>
@@ -17,7 +22,7 @@
       <AdminEmptyState v-if="!loading && !filteredRows.length" :type="keyword || typeFilter !== '' ? 'filtered' : 'empty'" />
       <el-pagination v-if="total > 0" v-model:current-page="currentPage" class="pagination" :total="total" :page-size="pageSize" layout="total, prev, pager, next" @current-change="fetchData" />
     </section>
-
+    <template #overlays>
     <el-dialog v-model="dialogVisible" title="编辑配置" width="560">
       <el-alert v-if="isSensitive(form.configKey)" title="敏感配置" description="页面不会在列表中展示完整值。请仅在确定需要替换时输入新值。" type="warning" show-icon :closable="false" />
       <el-form :model="form" label-position="top">
@@ -33,10 +38,13 @@
       <div v-if="history.length" class="history-list"><article v-for="item in history" :key="item.id"><header><code>{{ item.configKey }}</code><time>{{ formatTime(item.changedAt) }}</time></header><p><s>{{ maskedValue(item.oldValue, item.configKey) }}</s> → {{ maskedValue(item.newValue, item.configKey) }}</p><el-button link type="primary" @click="rollback(item)">回滚到原值</el-button></article></div>
       <AdminEmptyState v-else title="暂无变更记录" description="此浏览器保存的配置变更会显示在这里。" />
     </el-drawer>
-  </div>
+
+    </template>
+  </AdminListPage>
 </template>
 
 <script setup lang="ts">
+import AdminListPage from '@/components/admin/AdminListPage.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getConfigList, saveConfig } from '@/api/request'

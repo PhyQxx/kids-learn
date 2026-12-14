@@ -1,5 +1,5 @@
 <template>
-  <div class="error-page">
+  <main class="error-page">
     <div class="error-content">
       <div class="error-emoji">🔒</div>
       <h1 class="error-code">403</h1>
@@ -9,7 +9,7 @@
         返回首页
       </el-button>
     </div>
-  </div>
+  </main>
 </template>
 
 <script setup lang="ts">
@@ -24,7 +24,9 @@ function goHome() {
 
 <style scoped>
 .error-page {
-  height: 100vh;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding:16px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -33,11 +35,16 @@ function goHome() {
 
 .error-content {
   text-align: center;
-  padding: 40px;
+  width:min(100%,420px);
+  padding:clamp(21px,7vw,40px);
+  border:1px solid var(--admin-border);
+  border-radius:22px;
+  background:var(--admin-surface);
+  box-shadow:var(--shadow-popover);
 }
 
 .error-emoji {
-  font-size: 80px;
+  font-size:42px;
   margin-bottom: 20px;
   animation: shake 0.5s ease-in-out;
 }
@@ -51,7 +58,7 @@ function goHome() {
 .error-code {
   font-size: 72px;
   font-weight: 800;
-  color: #E6A23C;
+  color: var(--color-warning-700);
   margin: 0;
   line-height: 1;
 }

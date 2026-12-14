@@ -2,8 +2,8 @@
   <div class="login-container">
     <div class="login-card">
       <div class="login-header">
-        <span class="login-logo" aria-hidden="true">K</span>
-        <h2>趣学星球</h2>
+        <span class="login-logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="29" height="29" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="6"/><ellipse cx="12" cy="12" rx="10" ry="3.5" transform="rotate(-35 12 12)"/><path d="M20 3v4m-2-2h4"/></svg></span>
+        <h1>趣学星球</h1>
         <p>管理后台 · 安全登录</p>
       </div>
       <el-alert v-if="loginError" class="login-error" type="error" :title="loginError" show-icon :closable="false" />
@@ -81,6 +81,7 @@ const rules = {
 }
 
 async function handleLogin() {
+  if (loading.value) return
   const valid = await formRef.value?.validate().catch(() => false)
   if (!valid) return
   loading.value = true
@@ -129,20 +130,22 @@ function loginWithPnkx() {
 <style scoped>
 .login-container {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: var(--space-4);
   background:
     radial-gradient(circle at 20% 10%, rgba(255, 255, 255, 0.24), transparent 32%),
-    linear-gradient(135deg, var(--color-brand-700), var(--color-brand-500));
+    radial-gradient(ellipse at 82% 58%, #bdccfb80, transparent 40%),
+    linear-gradient(140deg,#dce8fb,#edf1fa 58%,#d7dff8);
 }
 
 .login-card {
   width: min(400px, calc(100vw - 32px));
   padding: var(--space-8);
   background: var(--admin-surface);
-  border: 1px solid rgba(255, 255, 255, 0.5);
+  border: 1px solid var(--admin-border);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-popover);
 }
@@ -161,11 +164,11 @@ function loginWithPnkx() {
   color: var(--color-gray-0);
   font-size: 22px;
   font-weight: 800;
-  background: linear-gradient(135deg, var(--color-brand-600), var(--teal));
+  background: linear-gradient(145deg,#729cff,#385af3);
   border-radius: var(--radius-card);
 }
 
-.login-header h2 {
+.login-header h1 {
   margin: var(--space-3) 0 var(--space-1);
   color: var(--admin-text);
   font-size: 24px;
@@ -177,6 +180,7 @@ function loginWithPnkx() {
   font-size: var(--font-size-body);
 }
 
+.login-sso { width:100%; margin:0 0 12px; }
 .login-submit {
   width: 100%;
 }

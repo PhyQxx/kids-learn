@@ -1,18 +1,18 @@
 <template>
-  <el-card class="admin-crud-page">
-    <template #header>
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <span style="font-weight:700">字典管理</span>
-        <div style="display:flex;gap:12px;align-items:center">
-          <el-input v-model="keyword" placeholder="搜索字典名称/类型" style="width:240px" @keyup.enter="fetchTypes" clearable @clear="fetchTypes" />
-          <el-button type="primary" @click="openTypeDialog()">新增字典</el-button>
-        </div>
-      </div>
+  <AdminListPage>
+    <template #heading>
+      <AdminPageHeader title="字典管理" description="维护字典类型并查看对应字典项。" :count="typeTotal">
+        <template #primary><el-button type="primary" @click="openTypeDialog()">新增字典</el-button></template>
+      </AdminPageHeader>
     </template>
-
+    <template #filters>
+      <AdminFilterBar :loading="typeLoading" :collapsible="false" @search="applyFilters" @reset="resetFilters">
+      <el-input v-model="keyword" placeholder="搜索字典名称/类型" clearable @keyup.enter="applyFilters" />
+      </AdminFilterBar>
+    </template>
     <!-- 字典类型列表 -->
     <div ref="tableBox">
-    <el-table :data="typeList" stripe v-loading="typeLoading" :max-height="tableMaxHeight" highlight-current-row @current-change="onTypeSelect">
+    <el-table empty-text="没有匹配的字典类型" :data="typeList" stripe v-loading="typeLoading" :max-height="tableMaxHeight" highlight-current-row @current-change="onTypeSelect">
       <el-table-column prop="dictName" label="字典名称" />
       <el-table-column prop="dictType" label="字典类型" />
       <el-table-column prop="status" label="状态" width="80">
@@ -26,7 +26,7 @@
         </template>
       </el-table-column>
     </el-table>
-    <el-pagination v-if="typeTotal > 0" style="margin-top:16px;justify-content:flex-end" :total="typeTotal" :page-size="20"
+    <el-pagination v-if="typeTotal > 0" :total="typeTotal" :page-size="20"
       v-model:current-page="typePage" layout="total, prev, pager, next" @current-change="fetchTypes" />
     </div>
 
@@ -52,6 +52,7 @@
     </el-table>
 
     <!-- 字典类型弹窗 -->
+    <template #overlays>
     <el-dialog v-model="typeDialogVisible" :title="editingTypeId ? '编辑字典类型' : '新增字典类型'" width="500">
       <el-form :model="typeForm" label-width="80px">
         <el-form-item label="字典名称"><el-input v-model="typeForm.dictName" /></el-form-item>
@@ -89,10 +90,15 @@
         <el-button type="primary" @click="handleDataSave" :loading="dataSaving">保存</el-button>
       </template>
     </el-dialog>
-  </el-card>
+
+    </template>
+  </AdminListPage>
 </template>
 
 <script setup lang="ts">
+import AdminListPage from '@/components/admin/AdminListPage.vue'
+import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
+import AdminFilterBar from '@/components/admin/AdminFilterBar.vue'
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getDictTypeList, saveDictType, deleteDictType, getDictDataList, saveDictData, deleteDictData } from '@/api/request'
@@ -110,6 +116,15 @@ const keyword = ref('')
 const typeDialogVisible = ref(false)
 const editingTypeId = ref<number | null>(null)
 const typeForm = reactive({ dictName: '', dictType: '', status: 1, remark: '' })
+
+function resetFilters() {
+  keyword.value = ''; applyFilters()
+}
+
+function applyFilters() {
+  typePage.value = 1
+  void fetchTypes()
+}
 
 async function fetchTypes() {
   typeLoading.value = true

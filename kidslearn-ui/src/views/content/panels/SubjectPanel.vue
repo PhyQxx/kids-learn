@@ -1,23 +1,17 @@
 <template>
   <div>
-    <div style="margin-bottom:16px">
-      <el-tabs v-model="activeAgeGroup" @tab-change="onAgeGroupChange">
-        <el-tab-pane label="全部" :name="''" />
-        <el-tab-pane v-for="ag in ageGroups" :key="ag.dictValue" :label="ag.dictLabel" :name="ag.dictValue" />
-      </el-tabs>
-    </div>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-      <span style="font-size:15px;font-weight:600">学科列表</span>
-      <el-button type="primary" @click="openDialog()">新增学科</el-button>
-    </div>
-    <div ref="tableBox">
-    <el-table :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight">
-      <el-table-column prop="subjectCode" label="学科代码" width="120" />
-      <el-table-column prop="subjectName" label="学科名称" width="120" />
-      <el-table-column prop="iconUrl" label="图标URL" show-overflow-tooltip />
+    <div>
+    <el-table empty-text="没有找到匹配的学科。" :data="tableData" stripe v-loading="loading">
+      <el-table-column prop="subjectCode" label="学科代码" min-width="104" />
+      <el-table-column prop="subjectName" label="学科名称" min-width="110">
+        <template #default="{ row }">
+          <button class="subject-name" type="button" :aria-label="'打开' + row.subjectName + '关卡'" @click="$emit('select', row)">{{ row.subjectName }}</button>
+        </template>
+      </el-table-column>
+      <el-table-column prop="iconUrl" label="图标" min-width="112" show-overflow-tooltip><template #default="{ row }"><span v-if="row.iconUrl">{{ row.iconUrl }}</span><span v-else class="cell-muted">—</span></template></el-table-column>
       <el-table-column prop="color" label="主题色" width="100">
         <template #default="{ row }">
-          <span v-if="row.color" :style="{ color: row.color, fontWeight: 'bold' }">{{ row.color }}</span>
+          <span v-if="row.color" class="color-value"><i aria-hidden="true" :style="{ backgroundColor: row.color }"></i>{{ row.color }}</span><span v-else class="cell-muted">—</span>
         </template>
       </el-table-column>
       <el-table-column prop="sortOrder" label="排序" width="80" />
@@ -26,15 +20,15 @@
           <el-tag :type="row.status === 1 ? 'success' : 'danger'">{{ row.status === 1 ? '启用' : '禁用' }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="300">
+      <el-table-column label="操作" min-width="195">
         <template #default="{ row }">
-          <el-button link type="primary" @click="$emit('select', row)">管理课程</el-button>
+          <el-button link type="primary" @click="$emit('select', row)">管理关卡</el-button>
           <el-button link type="primary" @click="openDialog(row)">编辑</el-button>
           <el-button link type="danger" @click="handleDelete(row.id)">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
-    <el-pagination v-if="total > 0" style="margin-top:16px;justify-content:flex-end" :total="total" :page-size="pageSize"
+    <el-pagination v-if="total > 0" :total="total" :page-size="pageSize"
       v-model:current-page="currentPage" layout="total, prev, pager, next" @current-change="fetchData" />
     </div>
 
@@ -56,17 +50,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { useTableHeight } from '@/composables/useTableHeight'
 
-const { tableBox, tableMaxHeight } = useTableHeight()
-import { getSubjectList, saveSubject, deleteSubject, getDictDataByType } from '@/api/request'
+import { getSubjectList, saveSubject, deleteSubject } from '@/api/request'
 
 const emit = defineEmits<{
   select: [row: any]
-  'select-practice': [row: any]
-  'update:ageGroup': [val: number | null]
 }>()
 
 const loading = ref(false)
@@ -77,24 +67,16 @@ const currentPage = ref(1)
 const pageSize = ref(20)
 const dialogVisible = ref(false)
 const editingId = ref<number | null>(null)
-const ageGroups = ref<any[]>([])
-const activeAgeGroup = ref<string>('')
+const props = defineProps<{ keyword: string }>()
 
 const form = reactive({
   subjectCode: '', subjectName: '', iconUrl: '', color: '#FF6B6B', sortOrder: 0, status: 1
 })
 
-async function fetchAgeGroups() {
-  try {
-    const res = await getDictDataByType('age_group')
-    if (res.code === 200) ageGroups.value = res.data || []
-  } catch { /* 字典未配置时忽略 */ }
-}
-
 async function fetchData() {
   loading.value = true
   try {
-    const res = await getSubjectList({ page: currentPage.value, pageSize: pageSize.value })
+    const res = await getSubjectList({ page: currentPage.value, pageSize: pageSize.value, keyword: props.keyword || undefined })
     if (res.code === 200) {
       tableData.value = res.data.list
       total.value = res.data.total
@@ -102,8 +84,9 @@ async function fetchData() {
   } finally { loading.value = false }
 }
 
-function onAgeGroupChange(val: string | number) {
-  emit('update:ageGroup', val ? Number(val) : null)
+function reload() {
+  currentPage.value = 1
+  void fetchData()
 }
 
 function openDialog(row?: any) {
@@ -137,5 +120,15 @@ async function handleDelete(id: number) {
   else { ElMessage.error(res.msg) }
 }
 
-onMounted(() => { fetchAgeGroups(); fetchData() })
+watch(() => props.keyword, reload)
+onMounted(() => fetchData())
+defineExpose({ openCreate: () => openDialog(), reload })
 </script>
+
+<style scoped>
+.cell-muted { color:var(--admin-muted); }
+.subject-name { border:0;background:none;color:var(--kl-accent);padding:0;font-weight:650;text-align:left;cursor:pointer; }
+.subject-name:hover { text-decoration:underline; }
+.color-value { display:inline-flex;align-items:center;gap:6px;color:var(--admin-text);font-variant-numeric:tabular-nums;font-size:12px; }
+.color-value i { width:12px;height:12px;flex:none;border-radius:4px;border:1px solid var(--admin-border); }
+</style>

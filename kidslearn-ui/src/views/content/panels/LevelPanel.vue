@@ -1,16 +1,9 @@
 <template>
   <div>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-      <span style="font-size:15px;font-weight:600">{{ subject.subjectName }} - 关卡列表</span>
-      <el-button type="primary" @click="openDialog()">新增关卡</el-button>
-    </div>
+        <p class="level-note">关卡适用于所有年级。系统按学生年级抽题，基础题与高阶题的数量以关卡配置为准。</p>
 
-    <el-alert type="info" :closable="false" style="margin-bottom:12px">
-      关卡配置适用于<b>所有年级</b>。答题时系统会根据学生当前年级，从题库中随机抽取<b>基础12题+高阶3题</b>。
-    </el-alert>
-
-    <div ref="tableBox">
-      <el-table :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight">
+    <div>
+      <el-table empty-text="此学科暂未配置关卡。" :data="tableData" stripe v-loading="loading">
         <el-table-column prop="levelNum" label="关卡号" width="100">
           <template #default="{ row }">第{{ cnNum(row.levelNum) }}关</template>
         </el-table-column>
@@ -35,7 +28,7 @@
         </el-table-column>
       </el-table>
 
-      <el-pagination v-if="total > 0" style="margin-top:16px;justify-content:flex-end" :total="total" :page-size="pageSize"
+      <el-pagination v-if="total > 0" :total="total" :page-size="pageSize"
         v-model:current-page="currentPage" layout="total, prev, pager, next" @current-change="fetchData" />
     </div>
 
@@ -78,9 +71,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getLevelList, saveLevel, deleteLevel } from '@/api/request'
-import { useTableHeight } from '@/composables/useTableHeight'
 
-const { tableBox, tableMaxHeight } = useTableHeight()
 
 const props = defineProps<{
   subject: any
@@ -154,4 +145,9 @@ async function handleDelete(id: number) {
 }
 
 onMounted(() => fetchData())
+defineExpose({ openCreate: () => openDialog() })
 </script>
+
+<style scoped>
+.level-note { padding:2px 1px 10px;color:var(--admin-muted);font-size:12px;line-height:1.6; }
+</style>

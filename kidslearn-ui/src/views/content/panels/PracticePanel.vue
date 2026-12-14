@@ -6,7 +6,7 @@
     </div>
 
     <div ref="tableBox">
-    <el-table :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight">
+    <el-table empty-text="当前没有练习。" :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight">
       <el-table-column prop="icon" label="图标" width="60">
         <template #default="{ row }">
           <span style="font-size: 24px;">{{ row.icon }}</span>

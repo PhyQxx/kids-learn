@@ -1,23 +1,23 @@
 <template>
-  <el-card class="admin-crud-page">
-    <template #header>
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <span style="font-weight:700">订单管理</span>
-        <div style="display:flex;gap:12px">
-          <el-input v-model="keyword" placeholder="搜索订单号/用户名" style="width:200px" @keyup.enter="fetchData" clearable @clear="fetchData" />
-          <el-select v-model="filterStatus" placeholder="订单状态" clearable @change="fetchData" style="width:120px">
+  <AdminListPage>
+    <template #heading>
+      <AdminPageHeader title="订单管理" description="用订单号或用户名查找订单，查看支付与退款进度。" :count="total">
+        <template #secondary><el-button :icon="Refresh" @click="fetchData" :loading="loading">刷新</el-button></template>
+      </AdminPageHeader>
+    </template>
+    <template #filters>
+      <AdminFilterBar :loading="loading" :collapsible="false" @search="applyFilters" @reset="resetFilters">
+      <el-input v-model="keyword" placeholder="搜索订单号/用户名" clearable @keyup.enter="applyFilters" />
+      <el-select v-model="filterStatus" placeholder="订单状态" clearable>
             <el-option label="待支付" :value="0" />
             <el-option label="已支付" :value="1" />
             <el-option label="已退款" :value="2" />
             <el-option label="已关闭" :value="3" />
           </el-select>
-          <el-button :icon="Refresh" @click="fetchData" :loading="loading">刷新</el-button>
-        </div>
-      </div>
+      </AdminFilterBar>
     </template>
-
     <div ref="tableBox">
-      <el-table :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight">
+      <el-table empty-text="没有匹配的订单，请调整筛选条件" :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight">
         <el-table-column prop="orderNo" label="订单号" width="180" show-overflow-tooltip />
         <el-table-column prop="username" label="用户" width="120" />
         <el-table-column prop="planName" label="套餐" width="120" />
@@ -41,11 +41,12 @@
         </el-table-column>
       </el-table>
 
-      <el-pagination v-if="total > 0" style="margin-top:16px;justify-content:flex-end" :total="total" :page-size="pageSize"
+      <el-pagination v-if="total > 0" :total="total" :page-size="pageSize"
         v-model:current-page="currentPage" layout="total, prev, pager, next" @current-change="fetchData" />
     </div>
 
     <!-- 订单详情弹窗 -->
+    <template #overlays>
     <el-dialog v-model="detailVisible" title="订单详情" width="500">
       <el-descriptions :column="2" border v-if="currentOrder">
         <el-descriptions-item label="订单号" :span="2">{{ currentOrder.orderNo }}</el-descriptions-item>
@@ -67,10 +68,15 @@
         </el-timeline>
       </section>
     </el-dialog>
-  </el-card>
+
+    </template>
+  </AdminListPage>
 </template>
 
 <script setup lang="ts">
+import AdminListPage from '@/components/admin/AdminListPage.vue'
+import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
+import AdminFilterBar from '@/components/admin/AdminFilterBar.vue'
 import { computed, ref, onMounted } from 'vue'
 import { Refresh } from '@element-plus/icons-vue'
 import { getOrderList } from '@/api/request'
@@ -105,6 +111,15 @@ function statusText(status: number) {
 function statusType(status: number): 'warning' | 'success' | 'danger' | 'info' {
   const types: ('warning' | 'success' | 'danger' | 'info')[] = ['warning', 'success', 'danger', 'info']
   return types[status] || 'info'
+}
+
+function resetFilters() {
+  keyword.value = ''; filterStatus.value = null; applyFilters()
+}
+
+function applyFilters() {
+  currentPage.value = 1
+  void fetchData()
 }
 
 async function fetchData() {

@@ -1,15 +1,9 @@
 <template>
   <div class="feedback-audio-page">
-    <section class="page-bar">
-      <div>
-        <h2>反馈语音配置</h2>
-        <p>配置答题时答对/答错的反馈语音，支持试听和 AI 生成。</p>
-      </div>
-      <div class="actions">
-        <el-button :icon="Refresh" @click="fetchData" :loading="loading">刷新</el-button>
-        <el-button type="primary" :icon="Check" @click="handleSave" :loading="saving">保存</el-button>
-      </div>
-    </section>
+    <AdminPageHeader title="反馈语音配置" description="配置答对与答错的反馈语音，支持试听和 AI 生成。">
+  <template #secondary><el-button :icon="Refresh" @click="fetchData" :loading="loading">刷新</el-button></template>
+  <template #primary><el-button type="primary" :icon="Check" @click="handleSave" :loading="saving">保存</el-button></template>
+</AdminPageHeader>
 
     <section class="config-card" v-loading="loading">
       <el-form label-width="120px" label-position="left">
@@ -30,8 +24,8 @@
                   <template #prepend>{{ form.baseUrl }}/</template>
                   <template #append>.wav</template>
                 </el-input>
-                <el-button :icon="VideoPlay" circle @click="previewAudio(correctItems[idx])" :disabled="!correctItems[idx]?.trim()" title="试听" />
-                <el-button type="danger" :icon="Delete" circle @click="removeItem('correct', idx)" :disabled="correctItems.length <= 1" />
+                <el-button :icon="VideoPlay" circle @click="previewAudio(correctItems[idx])" :disabled="!correctItems[idx]?.trim()" aria-label="试听答对语音" title="试听" />
+                <el-button type="danger" :icon="Delete" circle @click="removeItem('correct', idx)" :disabled="correctItems.length <= 1" aria-label="删除答对语音" />
               </div>
               <div v-if="generatingCorrect === idx" class="generating-hint">
                 <el-icon class="is-loading"><Loading /></el-icon>
@@ -59,8 +53,8 @@
                   <template #prepend>{{ form.baseUrl }}/</template>
                   <template #append>.wav</template>
                 </el-input>
-                <el-button :icon="VideoPlay" circle @click="previewAudio(wrongItems[idx])" :disabled="!wrongItems[idx]?.trim()" title="试听" />
-                <el-button type="danger" :icon="Delete" circle @click="removeItem('wrong', idx)" :disabled="wrongItems.length <= 1" />
+                <el-button :icon="VideoPlay" circle @click="previewAudio(wrongItems[idx])" :disabled="!wrongItems[idx]?.trim()" aria-label="试听答错语音" title="试听" />
+                <el-button type="danger" :icon="Delete" circle @click="removeItem('wrong', idx)" :disabled="wrongItems.length <= 1" aria-label="删除答错语音" />
               </div>
               <div v-if="generatingWrong === idx" class="generating-hint">
                 <el-icon class="is-loading"><Loading /></el-icon>
@@ -108,6 +102,7 @@
 </template>
 
 <script setup lang="ts">
+import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
 import { ref, reactive, onMounted } from 'vue'
 import { Refresh, Check, Delete, VideoPlay, Loading, MagicStick, CircleCheck, CircleClose } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
@@ -245,27 +240,8 @@ onMounted(fetchData)
 .feedback-audio-page {
   padding: 20px;
 }
-.page-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-}
-.page-bar h2 {
-  margin: 0 0 4px 0;
-  font-size: 18px;
-}
-.page-bar p {
-  margin: 0;
-  color: #909399;
-  font-size: 13px;
-}
-.actions {
-  display: flex;
-  gap: 8px;
-}
 .config-card {
-  background: #fff;
+  background: var(--admin-surface);
   border-radius: 8px;
   padding: 24px;
 }

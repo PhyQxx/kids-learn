@@ -1,19 +1,18 @@
 <template>
-  <el-card class="admin-crud-page admin-media-page">
-    <template #header>
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <span style="font-weight:700">称号管理</span>
-        <el-button type="primary" @click="openDialog()">新增称号</el-button>
-      </div>
+  <AdminListPage class="admin-media-page">
+    <template #heading>
+      <AdminPageHeader title="称号管理" description="维护称号外观和对应的获得条件。" :count="total">
+        <template #primary><el-button type="primary" @click="openDialog()">新增称号</el-button></template>
+      </AdminPageHeader>
     </template>
     <div ref="tableBox">
-    <el-table :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight">
+    <el-table empty-text="暂无称号，可新增第一项" :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight">
       <el-table-column label="图标" width="70">
         <template #default="{ row }">
-          <div class="thumb-cell" @click="previewImage(row.titleIcon)">
-            <img v-if="isImageUrl(row.titleIcon)" :src="row.titleIcon" class="thumb-img" />
+          <button type="button" class="thumb-cell" :disabled="!isImageUrl(row.titleIcon)" aria-label="预览图片" @click="previewImage(row.titleIcon)">
+            <img v-if="isImageUrl(row.titleIcon)" :src="row.titleIcon" class="thumb-img" alt="" loading="lazy" />
             <span v-else class="thumb-emoji">{{ row.titleIcon || '👑' }}</span>
-          </div>
+          </button>
         </template>
       </el-table-column>
       <el-table-column prop="titleCode" label="称号代码" />
@@ -37,10 +36,10 @@
         </template>
       </el-table-column>
     </el-table>
-    <el-pagination v-if="total > 0" style="margin-top:16px;justify-content:flex-end" :total="total" :page-size="pageSize"
+    <el-pagination v-if="total > 0" :total="total" :page-size="pageSize"
       v-model:current-page="currentPage" layout="total, prev, pager, next" @current-change="fetchData" />
     </div>
-
+    <template #overlays>
     <el-dialog v-model="dialogVisible" :title="editingId ? '编辑称号' : '新增称号'" width="500">
       <el-form :model="form" label-width="80px">
         <el-form-item label="称号代码"><el-input v-model="form.titleCode" /></el-form-item>
@@ -76,10 +75,14 @@
         <el-button type="primary" @click="handleSave" :loading="saving">保存</el-button>
       </template>
     </el-dialog>
-  </el-card>
+
+    </template>
+  </AdminListPage>
 </template>
 
 <script setup lang="ts">
+import AdminListPage from '@/components/admin/AdminListPage.vue'
+import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getTitleList, saveTitle, deleteTitle, getAchievementList } from '@/api/request'

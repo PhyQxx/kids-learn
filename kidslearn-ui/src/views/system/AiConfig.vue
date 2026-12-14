@@ -1,15 +1,9 @@
 <template>
   <div class="ai-config-page">
-    <section class="page-bar">
-      <div>
-        <h2>AI 配置</h2>
-        <p>按功能分类管理 AI 服务商，配置保存到数据库。</p>
-      </div>
-      <div class="actions">
-        <el-button :icon="Refresh" @click="fetchData" :loading="loading">刷新</el-button>
-        <el-button type="primary" :icon="Check" @click="handleSave" :loading="saving">保存</el-button>
-      </div>
-    </section>
+    <AdminPageHeader title="AI 配置" description="按功能分类管理 AI 服务商，配置保存到数据库。">
+  <template #secondary><el-button :icon="Refresh" @click="fetchData" :loading="loading">刷新</el-button></template>
+  <template #primary><el-button type="primary" :icon="Check" @click="handleSave" :loading="saving">保存</el-button></template>
+</AdminPageHeader>
 
     <!-- 全局设置 -->
     <section class="global-bar" v-loading="loading">
@@ -23,7 +17,8 @@
 
     <!-- 分类 Tab -->
     <section class="category-section" v-loading="loading">
-      <el-tabs v-model="activeTab" type="border-card">
+      <el-empty v-if="!loading && !categories.length" description="暂未返回服务分类，可刷新配置重试。" />
+      <el-tabs v-else v-model="activeTab" type="border-card">
         <el-tab-pane
           v-for="cat in categories"
           :key="cat.type"
@@ -108,6 +103,7 @@
 </template>
 
 <script setup lang="ts">
+import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
 import { onMounted, reactive, ref } from 'vue'
 import { Check, Refresh } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
@@ -230,40 +226,16 @@ onMounted(() => fetchData())
   height: 100%;
 }
 
-.page-bar,
 .global-bar,
 .category-section {
-  background: #fff;
+  background: var(--admin-surface);
   border: 1px solid var(--admin-border);
   border-radius: 8px;
 }
 
-.page-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 18px 20px;
-}
 
-.page-bar h2 {
-  margin: 0;
-  color: var(--admin-text);
-  font-size: 20px;
-  line-height: 1.35;
-}
 
-.page-bar p {
-  margin: 6px 0 0;
-  color: var(--admin-muted);
-  font-size: 13px;
-}
 
-.actions {
-  display: flex;
-  gap: 10px;
-  flex-shrink: 0;
-}
 
 .global-bar {
   padding: 16px 20px;
@@ -340,10 +312,7 @@ onMounted(() => fetchData())
   gap: 8px;
 }
 
-@media (max-width: 960px) {
-  .page-bar {
-    align-items: flex-start;
-    flex-direction: column;
-  }
+@media (max-width: 767px) {
+  .tab-toolbar,.toolbar-left { flex-wrap:wrap;gap:var(--space-2); }
 }
 </style>

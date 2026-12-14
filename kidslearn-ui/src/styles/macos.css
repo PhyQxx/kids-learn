@@ -1,0 +1,82 @@
+
+/* macOS workspace tokens. Shared Element Plus controls inherit these values. */
+:root {
+  --font-family-sans: -apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;
+  --admin-bg:#f1f4fa; --admin-surface:#fdfdff; --admin-surface-soft:#ecf0f9; --admin-muted:#56657e;
+  --admin-text:#18243a; --admin-border:#dce3ef; --admin-sidebar:#ecf0f9; --admin-selected:#e7efff;
+  --color-gray-50:#f4f7fc; --color-gray-100:#ecf0f9; --color-gray-200:#dce3ef;
+  --color-brand-50:#e7efff; --color-brand-100:#d8e5ff; --color-brand-500:#426ff4;
+  --color-brand-600:#2559e8; --color-brand-700:#1d47c0; --color-brand-800:#19387e;
+  --el-color-primary-light-5:#809df4; --el-color-primary-light-8:#e0eaff;
+  --radius-card:17px; --radius-control:9px; --header-height:62px;
+  --admin-shadow:0 3px 9px #27396c09; --shadow-card:var(--admin-shadow);
+  --kl-accent:#2459ea;
+}
+html.dark {
+  color-scheme:dark;
+  --admin-bg:#131822; --admin-surface:#1c2432; --admin-surface-soft:#242f40; --admin-muted:#a7b5ce;
+  --admin-text:#edf2ff; --admin-border:#354154; --admin-sidebar:#171e2b; --admin-selected:#263957;
+  --color-gray-0:#1c2432; --color-gray-50:#222c3b; --color-gray-100:#273344; --color-gray-200:#354154;
+  --color-gray-300:#48566e; --color-gray-400:#8e9bb3; --color-gray-500:#a7b5ce; --color-gray-600:#bbc8dc;
+  --color-gray-700:#d3def1; --color-gray-900:#edf2ff;
+  --color-brand-50:#263957; --color-brand-100:#314771; --color-brand-500:#759aff;
+  --color-brand-600:#4775f2; --color-brand-700:#8db0ff; --color-brand-800:#a4bdff;
+  --color-info-700:#a2baff; --color-success-50:#17372e; --color-success-600:#69dbb0;
+  --color-danger-50:#442932; --color-danger-600:#ff9da8;
+  --color-warning-50:#3d3022; --color-warning-700:#f1bd7d;
+  --admin-shadow:none; --kl-accent:#8db0ff;
+  --el-bg-color:var(--admin-surface); --el-bg-color-overlay:var(--admin-surface);
+  --el-bg-color-page:var(--admin-bg); --el-fill-color-blank:var(--admin-surface);
+  --el-fill-color-light:var(--admin-surface-soft); --el-fill-color-lighter:var(--color-gray-50);
+  --el-border-color:var(--admin-border); --el-border-color-light:var(--admin-border); --el-border-color-lighter:var(--admin-border);
+  --el-text-color-primary:var(--admin-text); --el-text-color-regular:var(--color-gray-700);
+  --el-text-color-secondary:var(--admin-muted); --el-text-color-placeholder:var(--color-gray-400);
+}
+html.dark .el-button--primary:not(.is-plain):not(.is-link) {
+  --el-button-text-color:#fff; --el-button-hover-bg-color:#315bd4; --el-button-hover-border-color:#315bd4;
+  --el-button-active-bg-color:#284ebd; --el-button-active-border-color:#284ebd;
+}
+.el-card__header,.el-dialog__header,.el-dialog__footer { border-color:var(--admin-border) }
+.el-card,.el-dialog,.el-drawer { --el-card-bg-color:var(--admin-surface); --el-dialog-bg-color:var(--admin-surface); --el-drawer-bg-color:var(--admin-surface) }
+.el-dialog { border:1px solid var(--admin-border);border-radius:var(--radius-card); }
+.el-dialog.is-fullscreen { border-radius:0; }
+.el-drawer.rtl { border-radius:18px 0 0 18px }
+.el-drawer.ltr { border-radius:0 18px 18px 0 }
+.admin-crud-page th.el-table__cell { font-size:12px }
+.admin-page-header h1 { letter-spacing:-.035em }
+
+/* Page-level patterns: headings, touch-friendly tool bars and independent scroll regions. */
+.mac-page-head{display:flex;justify-content:space-between;align-items:center;gap:12px 20px;flex-wrap:wrap;min-width:0;width:100%}
+.mac-page-head>div{min-width:0}
+.mac-page-head h1{font-size:20px;line-height:1.35;font-weight:760;letter-spacing:-.028em;color:var(--admin-text)}
+.mac-page-head p{font-size:12px;color:var(--admin-muted);line-height:1.55;margin-top:4px}
+.mac-page-tools,.mac-inline-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:100%;min-width:0}
+.mac-inline-tools{margin-bottom:12px}
+.mac-page-tools .el-button+.el-button{margin-left:0}
+.mac-page-tools .el-select,.mac-page-tools .el-input,.mac-inline-tools .el-select{max-width:100%}
+.admin-crud-page> .el-card__body{overscroll-behavior:contain}
+.admin-media-page button.thumb-cell{padding:0}
+.admin-media-page button.thumb-cell:disabled{cursor:default}
+.admin-media-page button.thumb-cell:not(:disabled):hover{border-color:var(--kl-accent)}
+.page-fill.mac-scroll-page,.page-fill.question-bank-shell,.page-fill.ai-config-page,.page-fill.feedback-audio-page,.page-fill.admin-feature-page{overflow:auto;min-width:0;min-height:0}
+.page-fill.question-bank-shell>.el-card__body{overflow:auto}
+.el-table__body-wrapper,.el-scrollbar__wrap{overscroll-behavior-inline:contain}
+.el-dialog__body,.el-drawer__body{min-width:0}
+@media(max-width:767px){
+ .mac-page-head{align-items:flex-start;gap:8px}
+ .mac-page-head h1{font-size:18px}
+ .mac-page-tools,.mac-inline-tools{width:100%}
+ .mac-page-tools .el-input,.mac-page-tools .el-select{width:min(100%,220px)!important}
+ .admin-crud-page>.el-card__header{min-height:0}
+ .el-pagination{flex-wrap:wrap;justify-content:flex-start;row-gap:5px;max-width:100%}
+ .el-dialog__footer{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+ .el-dialog__footer .el-button + .el-button{margin-left:0}
+}
+
+/* Layout rhythm used by lists and task-specific workspaces. */
+:root { --admin-section-gap:16px; --admin-list-padding:14px; }
+.content-location { display:flex;align-items:center;margin:0;padding:var(--admin-list-padding); }
+.ai-config-page > .admin-page-header,.feedback-audio-page > .admin-page-header,.season-page > .admin-page-header { margin-bottom:0; }
+.feedback-audio-page,.ai-config-page,.season-page { gap:var(--admin-section-gap); }
+.audit-workspace,.task-card { box-shadow:var(--admin-shadow); }
+@media(max-width:767px){ :root { --admin-section-gap:12px;--admin-list-padding:10px; } }

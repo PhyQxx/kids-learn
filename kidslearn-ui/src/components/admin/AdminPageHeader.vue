@@ -46,10 +46,11 @@ const router = useRouter()
 <style scoped>
 .admin-page-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--space-6);
-  margin-bottom: var(--space-6);
+  gap: var(--space-3) var(--space-5);
+  min-height: 56px;
+  margin-bottom: var(--admin-section-gap);
 }
 
 .admin-page-header__main,
@@ -78,15 +79,15 @@ h1 {
   margin: 0;
   color: var(--admin-text);
   font-size: var(--font-size-heading-1);
-  font-weight: 600;
-  line-height: var(--line-height-heading-1);
+  font-weight: 760;
+  line-height: 1.35;
 }
 
 p {
   margin: var(--space-1) 0 0;
   color: var(--admin-muted);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
+  font-size: var(--font-size-caption);
+  line-height: 1.55;
 }
 
 .admin-page-header__count {
@@ -104,12 +105,15 @@ p {
 .admin-page-header__secondary {
   gap: var(--space-2);
   flex-shrink: 0;
+  flex-wrap: wrap;
 }
 
+.admin-page-header__actions :deep(.el-button) { min-height:36px;margin-left:0; }
 @media (max-width: 767px) {
   .admin-page-header {
     flex-direction: column;
-    gap: var(--space-4);
+    align-items: stretch;
+    gap: var(--space-2);
   }
 
   .admin-page-header__actions {

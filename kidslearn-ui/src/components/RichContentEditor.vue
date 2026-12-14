@@ -300,7 +300,7 @@ function emitChange() {
   border: 1px solid var(--el-border-color);
   border-radius: 6px;
   padding: 10px;
-  background: #fff;
+  background: var(--admin-surface);
 }
 
 .rich-editor.compact {
@@ -309,10 +309,12 @@ function emitChange() {
 
 .rich-toolbar {
   display: flex;
-  gap: 8px;
+  gap: 6px;
+  flex-wrap: wrap;
   margin-bottom: 10px;
 }
 
+.rich-toolbar :deep(.el-button + .el-button) { margin-left:0; }
 .file-input {
   display: none;
 }
@@ -338,12 +340,12 @@ function emitChange() {
 }
 
 .image-block img {
-  max-width: 220px;
+  max-width: min(220px, 100%);
   max-height: 160px;
   border-radius: 6px;
   border: 1px solid var(--el-border-color-lighter);
   object-fit: contain;
-  background: #f7f8fa;
+  background: var(--admin-surface-soft);
 }
 
 .remove-btn {

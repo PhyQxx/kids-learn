@@ -1,5 +1,6 @@
 @import './tokens.css';
 @import './element-overrides.css';
+@import './macos.css';
 
 * {
   margin: 0;

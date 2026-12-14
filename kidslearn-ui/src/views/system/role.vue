@@ -1,9 +1,11 @@
 <template>
-  <div class="role-page">
-    <AdminPageHeader title="角色与权限" description="通过权限矩阵和岗位模板控制后台访问范围。" :count="tableData.length">
+  <AdminListPage>
+    <template #heading>
+      <AdminPageHeader title="角色与权限" description="通过权限矩阵和岗位模板控制后台访问范围。" :count="tableData.length">
       <template #primary><el-button type="primary" @click="openDialog()">新增角色</el-button></template>
     </AdminPageHeader>
-    <section class="role-table">
+    </template>
+
     <div ref="tableBox">
     <el-table :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight">
       <el-table-column prop="roleName" label="角色名称" />
@@ -18,8 +20,7 @@
       </el-table-column>
     </el-table>
     </div>
-    </section>
-
+    <template #overlays>
     <el-dialog v-model="dialogVisible" :title="editingId ? '编辑角色' : '新增角色'" width="min(880px, 94vw)">
       <el-form :model="form" label-width="80px">
         <el-form-item label="角色名称"><el-input v-model="form.roleName" /></el-form-item>
@@ -54,10 +55,13 @@
         <el-button type="primary" @click="handleSave" :loading="saving">保存</el-button>
       </template>
     </el-dialog>
-  </div>
+
+    </template>
+  </AdminListPage>
 </template>
 
 <script setup lang="ts">
+import AdminListPage from '@/components/admin/AdminListPage.vue'
 import { computed, ref, reactive, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getRoleList, saveRole, deleteRole } from '@/api/request'

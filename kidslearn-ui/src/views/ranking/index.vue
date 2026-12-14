@@ -1,21 +1,21 @@
 <template>
-  <el-card class="admin-crud-page">
-    <template #header>
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <span style="font-weight:700">排行榜管理</span>
-        <div style="display:flex;gap:12px">
-          <el-select v-model="rankType" style="width:140px" @change="fetchData">
+  <AdminListPage>
+    <template #heading>
+      <AdminPageHeader title="排行榜管理" description="切换周榜、总榜和挑战榜，查看当前排名。">
+        <template #secondary><el-button :icon="Refresh" @click="fetchData" :loading="loading">刷新</el-button></template>
+      </AdminPageHeader>
+    </template>
+    <template #filters>
+      <AdminFilterBar :loading="loading" :collapsible="false" @search="fetchData" @reset="resetFilters">
+      <el-select v-model="rankType">
             <el-option label="周排行榜" value="weekly" />
             <el-option label="总排行榜" value="total" />
             <el-option label="挑战赛排行" value="challenge" />
           </el-select>
-          <el-button :icon="Refresh" @click="fetchData" :loading="loading">刷新</el-button>
-        </div>
-      </div>
+      </AdminFilterBar>
     </template>
-
     <div ref="tableBox">
-      <el-table :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight">
+      <el-table empty-text="当前榜单暂无记录" :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight">
         <el-table-column label="排名" width="80">
           <template #default="{ $index }">
             <div style="display:flex;align-items:center;gap:6px">
@@ -44,13 +44,13 @@
       </el-table>
     </div>
 
-    <div v-if="tableData.length === 0 && !loading" style="text-align:center;padding:40px;color:#909399">
-      暂无排行数据
-    </div>
-  </el-card>
+  </AdminListPage>
 </template>
 
 <script setup lang="ts">
+import AdminListPage from '@/components/admin/AdminListPage.vue'
+import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
+import AdminFilterBar from '@/components/admin/AdminFilterBar.vue'
 import { ref, onMounted } from 'vue'
 import { Refresh } from '@element-plus/icons-vue'
 import { getRankingList } from '@/api/request'
@@ -61,6 +61,10 @@ const { tableBox, tableMaxHeight } = useTableHeight()
 const loading = ref(false)
 const rankType = ref('weekly')
 const tableData = ref<any[]>([])
+
+function resetFilters() {
+  rankType.value = 'weekly'; void fetchData()
+}
 
 async function fetchData() {
   loading.value = true

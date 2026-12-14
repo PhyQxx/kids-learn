@@ -1,9 +1,13 @@
 <template>
   <div class="season-page admin-feature-page">
+      <AdminPageHeader title="排位赛赛季" description="按时间轴查看赛季，并管理排期与状态。" :count="total">
+        <template #secondary><el-button :icon="MagicStick" @click="openBatchDialog">批量生成</el-button><el-button :icon="Refresh" @click="fetchData" :loading="loading">刷新</el-button></template>
+        <template #primary><el-button type="primary" @click="openDialog()">新增赛季</el-button></template>
+      </AdminPageHeader>
     <!-- 可视化时间轴 -->
     <el-card class="timeline-card">
       <template #header>
-        <div style="display:flex;justify-content:space-between;align-items:center">
+        <div class="mac-page-head">
           <div>
             <span style="font-weight:700">排位赛赛季排期</span>
             <span class="timeline-sub">按日期可视化赛季开始与结束时间，点击条目可编辑</span>
@@ -13,8 +17,6 @@
             <span class="legend-dot settled" />已结算
             <span class="legend-dot draft" />草稿
             <span class="legend-dot today" />今天
-            <el-divider direction="vertical" />
-            <el-button size="small" :icon="MagicStick" @click="openBatchDialog">批量生成</el-button>
           </div>
         </div>
       </template>
@@ -42,8 +44,9 @@
             </div>
 
             <!-- 赛季条 -->
-            <div
+            <button
               v-for="(s, i) in seasons"
+              type="button"
               :key="s.id"
               class="season-bar"
               :class="[s.status, { current: isCurrent(s) }]"
@@ -55,32 +58,25 @@
                 <span class="bar-cycle">{{ cycleLabel(s) }}</span>
               </div>
               <span class="bar-date">{{ s.startDate }} → {{ s.endDate }}</span>
-            </div>
+            </button>
           </div>
         </div>
       </div>
     </el-card>
 
-    <!-- 列表管理 -->
-    <el-card class="list-card">
-      <template #header>
-        <div style="display:flex;justify-content:space-between;align-items:center">
-          <span style="font-weight:700">赛季列表</span>
-          <div style="display:flex;gap:12px;align-items:center">
-            <el-input v-model="keyword" placeholder="搜索赛季 Key/名称" style="width:220px" @keyup.enter="fetchData" clearable @clear="fetchData" />
-            <el-select v-model="filterStatus" placeholder="状态" clearable style="width:120px" @change="fetchData">
+      <AdminFilterBar :loading="loading" :collapsible="false" @search="applyFilters" @reset="resetFilters">
+      <el-input v-model="keyword" placeholder="搜索赛季 Key/名称" @keyup.enter="applyFilters" clearable />
+      <el-select v-model="filterStatus" placeholder="状态" clearable>
               <el-option label="草稿" value="DRAFT" />
               <el-option label="进行中" value="ACTIVE" />
               <el-option label="已结算" value="SETTLED" />
             </el-select>
-            <el-button :icon="Refresh" @click="fetchData" :loading="loading">刷新</el-button>
-            <el-button type="primary" @click="openDialog()">新增赛季</el-button>
-          </div>
-        </div>
-      </template>
+      </AdminFilterBar>
+    <el-card class="list-card">
+
 
       <div ref="tableBox">
-        <el-table :data="seasons" stripe v-loading="loading" :max-height="tableMaxHeight">
+        <el-table empty-text="没有匹配的赛季，请调整筛选条件" :data="seasons" stripe v-loading="loading" :max-height="tableMaxHeight">
           <el-table-column prop="seasonKey" label="赛季 Key" width="150" />
           <el-table-column prop="seasonName" label="赛季名称" min-width="180" show-overflow-tooltip />
           <el-table-column prop="startDate" label="开始日期" width="130">
@@ -113,7 +109,7 @@
             </template>
           </el-table-column>
         </el-table>
-        <el-pagination v-if="total > 0" style="margin-top:16px;justify-content:flex-end" :total="total" :page-size="pageSize"
+        <el-pagination v-if="total > 0" :total="total" :page-size="pageSize"
           v-model:current-page="currentPage" layout="total, prev, pager, next" @current-change="fetchData" />
       </div>
     </el-card>
@@ -216,6 +212,8 @@
 </template>
 
 <script setup lang="ts">
+import AdminFilterBar from '@/components/admin/AdminFilterBar.vue'
+import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
 import { ref, reactive, computed, onMounted } from 'vue'
 import { Refresh, MagicStick } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
@@ -307,6 +305,15 @@ function onEndManualChange() {
 }
 
 /* ===================== 数据加载 ===================== */
+function resetFilters() {
+  keyword.value = ''; filterStatus.value = ''; applyFilters()
+}
+
+function applyFilters() {
+  currentPage.value = 1
+  void fetchData()
+}
+
 async function fetchData() {
   loading.value = true
   try {
@@ -649,7 +656,7 @@ onMounted(() => fetchData())
   white-space: nowrap;
 }
 
-.season-bar {
+.season-bar { text-align:left;border:0;
   position: absolute;
   height: 36px;
   border-radius: 6px;

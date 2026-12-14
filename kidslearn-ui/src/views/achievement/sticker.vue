@@ -1,19 +1,18 @@
 <template>
-  <el-card class="admin-crud-page admin-media-page">
-    <template #header>
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <span style="font-weight:700">贴纸管理</span>
-        <el-button type="primary" @click="openDialog()">新增贴纸</el-button>
-      </div>
+  <AdminListPage class="admin-media-page">
+    <template #heading>
+      <AdminPageHeader title="贴纸管理" description="维护贴纸图片、系列和发放配置。" :count="total">
+        <template #primary><el-button type="primary" @click="openDialog()">新增贴纸</el-button></template>
+      </AdminPageHeader>
     </template>
     <div ref="tableBox">
-    <el-table :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight">
+    <el-table empty-text="暂无贴纸，可新增第一张" :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight">
       <el-table-column label="贴纸" width="80">
         <template #default="{ row }">
-          <div class="thumb-cell" @click="previewImage(row.stickerUrl)">
-            <img v-if="isImageUrl(row.stickerUrl)" :src="row.stickerUrl" class="thumb-img" />
+          <button type="button" class="thumb-cell" :disabled="!isImageUrl(row.stickerUrl)" aria-label="预览图片" @click="previewImage(row.stickerUrl)">
+            <img v-if="isImageUrl(row.stickerUrl)" :src="row.stickerUrl" class="thumb-img" alt="" loading="lazy" />
             <span v-else class="thumb-emoji">{{ row.stickerUrl || '🌟' }}</span>
-          </div>
+          </button>
         </template>
       </el-table-column>
       <el-table-column prop="stickerCode" label="贴纸代码" />
@@ -33,10 +32,10 @@
         </template>
       </el-table-column>
     </el-table>
-    <el-pagination v-if="total > 0" style="margin-top:16px;justify-content:flex-end" :total="total" :page-size="pageSize"
+    <el-pagination v-if="total > 0" :total="total" :page-size="pageSize"
       v-model:current-page="currentPage" layout="total, prev, pager, next" @current-change="fetchData" />
     </div>
-
+    <template #overlays>
     <el-dialog v-model="dialogVisible" :title="editingId ? '编辑贴纸' : '新增贴纸'" width="500">
       <el-form :model="form" label-width="80px">
         <el-form-item label="贴纸代码"><el-input v-model="form.stickerCode" /></el-form-item>
@@ -58,10 +57,14 @@
         <el-button type="primary" @click="handleSave" :loading="saving">保存</el-button>
       </template>
     </el-dialog>
-  </el-card>
+
+    </template>
+  </AdminListPage>
 </template>
 
 <script setup lang="ts">
+import AdminListPage from '@/components/admin/AdminListPage.vue'
+import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getStickerList, saveSticker, deleteSticker, getStickerSeriesList } from '@/api/request'

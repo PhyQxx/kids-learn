@@ -1,195 +1,108 @@
 <template>
   <div v-loading="loading" class="dashboard">
-    <section class="dashboard-header">
-      <div>
-        <p class="eyebrow">运营控制台</p>
-        <h1>首页概览</h1>
-        <p class="header-copy">汇总用户、学习、内容、商业与系统风险，快速判断今天要处理什么。</p>
+    <section class="dashboard-hero">
+      <div class="hero-copy">
+        <p class="eyebrow">✧ &nbsp; LEARNING OPERATIONS</p>
+        <h1>学习运营总览</h1>
+        <p>从学习趋势到内容待办，决定今天先处理什么。</p>
+        <span><el-icon><Clock /></el-icon>{{ currentDate }}</span>
       </div>
-      <div class="header-actions">
-        <span v-if="lastUpdated" class="last-updated">更新于 {{ lastUpdated }}</span>
-        <el-segmented v-model="timeRange" :options="timeRangeOptions" />
-        <el-button type="primary" plain @click="fetchStats">刷新</el-button>
-      </div>
+      <svg class="planet" viewBox="0 0 520 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="kl-dash-planet" cx="32%" cy="24%" r="80%"><stop stop-color="#cadcff"/><stop offset=".28" stop-color="#94b5ff"/><stop offset=".63" stop-color="#6086fb"/><stop offset="1" stop-color="#364bc7"/></radialGradient><linearGradient id="kl-dash-arc"><stop stop-color="#b6d9ff" stop-opacity=".12"/><stop offset=".6" stop-color="#e2edff" stop-opacity=".9"/><stop offset="1" stop-color="#d2dfff" stop-opacity=".15"/></linearGradient><clipPath id="kl-dash-clip"><circle cx="321" cy="114" r="79"/></clipPath></defs><g fill="none" stroke="#d9e3ff" opacity=".25"><ellipse cx="321" cy="114" rx="175" ry="52" transform="rotate(-19 321 114)"/><ellipse cx="321" cy="114" rx="192" ry="66" transform="rotate(-19 321 114)"/></g><g fill="#fff" opacity=".76"><circle cx="154" cy="79" r="2"/><circle cx="442" cy="31" r="2"/><circle cx="461" cy="139" r="1.8"/><circle cx="233" cy="187" r="2"/><circle cx="365" cy="14" r="1.5"/><circle cx="141" cy="169" r="1.1"/><path d="M410 47v14m-7-7h14M207 48v9m-4.5-4.5h9" stroke="#fff"/></g><circle cx="321" cy="114" r="79" fill="url(#kl-dash-planet)"/><g clip-path="url(#kl-dash-clip)" fill="none"><path d="M221 94q63 10 101-12t102-3M215 116q67 21 111-7t108-3M221 144q64 7 101-11t104-5M224 164q51 13 107-14t102-2" stroke="#cedbff" stroke-opacity=".35" stroke-width="10"/><path d="M221 77q58 19 109-12t84-14M214 152q68 19 101-6t121-1" stroke="#eef5ff" opacity=".36" stroke-width="4"/></g><path d="M146 153c20 29 114 17 203-16 63-24 118-54 126-75" stroke="url(#kl-dash-arc)" stroke-width="3" fill="none"/><path d="M155 161c25 23 112 15 204-20 64-25 117-57 119-75" stroke="url(#kl-dash-arc)" opacity=".6" fill="none"/><circle cx="469" cy="66" r="4" fill="#f1f6ff"/><circle cx="469" cy="66" r="9" fill="#f1f6ff" opacity=".19"/></svg>
     </section>
 
-    <el-alert v-if="loadError" title="部分概览数据暂时不可用" :description="loadError" type="warning" show-icon :closable="false">
-      <template #default><el-button link type="primary" @click="fetchStats">重新加载</el-button></template>
-    </el-alert>
+    <div class="overview-heading">
+      <div><h2>关键指标</h2><span v-if="lastUpdated" role="status">更新于 {{ lastUpdated }}</span></div>
+      <el-button plain :loading="loading" @click="fetchStats"><el-icon><Refresh /></el-icon>刷新</el-button>
+    </div>
 
-    <section class="metric-grid">
-      <article
-        v-for="metric in summaryMetrics"
-        :key="metric.key"
-        class="metric-card"
-        :class="`tone-${metric.tone}`"
-      >
-        <div class="metric-topline">
-          <span>{{ metric.label }}</span>
-          <b>{{ metric.badge }}</b>
-        </div>
+    <el-alert v-if="loadError" title="概览数据暂时不可用" :description="loadError" type="warning" show-icon :closable="false" />
+
+    <section class="metric-grid" aria-label="关键指标">
+      <article v-for="metric in summaryMetrics" :key="metric.key" class="metric-card" :class="'tone-'+metric.tone">
+        <div class="metric-topline"><span class="metric-icon"><el-icon><component :is="metricIcons[metric.tone]" /></el-icon></span>{{ metric.label }} <small>{{ metric.badge }}</small></div>
         <div class="metric-value">{{ metric.value }}</div>
-        <div class="metric-note">{{ metric.note }}</div>
+        <p>{{ metric.note }}</p>
       </article>
     </section>
 
     <section class="dashboard-grid">
-      <div class="main-stack">
-        <section class="panel trend-panel">
-          <div class="panel-header">
-            <div>
-              <h2>学习趋势</h2>
-              <p>答题数、活跃用户和完成率的近 7 日变化</p>
-            </div>
-            <el-tag type="success" effect="light">趋势稳定</el-tag>
+      <article class="panel trend-panel">
+        <div class="panel-header trend-heading">
+          <div><h2>学习趋势</h2><p>近 7 天 · 切换指标查看每日数据</p></div>
+          <div class="track-tabs" role="group" aria-label="学习趋势指标">
+            <button v-for="series in seriesOptions" :key="series.key" type="button" :aria-pressed="series.key === metricKey" @click="metricKey = series.key">{{ series.label }}</button>
           </div>
-          <div class="trend-chart" aria-label="学习趋势柱状图">
-            <div v-for="item in trendData" :key="item.day" class="trend-day">
-              <div class="bar-group">
-                <span class="bar answer" :style="{ height: `${trendHeight(item.answers)}%` }"></span>
-                <span class="bar active" :style="{ height: `${trendHeight(item.active)}%` }"></span>
-                <span class="bar finish" :style="{ height: `${item.finish}%` }"></span>
-              </div>
-              <span class="day-label">{{ item.day }}</span>
-            </div>
-          </div>
-          <div class="legend-row">
-            <span><i class="legend answer"></i>答题数</span>
-            <span><i class="legend active"></i>活跃用户</span>
-            <span><i class="legend finish"></i>完成率</span>
-          </div>
-        </section>
+        </div>
+        <template v-if="points.length">
+          <svg class="trend-chart" viewBox="0 0 660 178" role="group" aria-label="互动式学习趋势折线图">
+            <defs><linearGradient id="kl-trend-fill" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#6c96ff" stop-opacity=".31"/><stop offset="1" stop-color="#6c96ff" stop-opacity=".015"/></linearGradient></defs>
+            <g v-for="tick in ticks" :key="tick.value">
+              <line class="chart-grid" x1="67" x2="632" :y1="tick.y" :y2="tick.y" />
+              <text x="59" :y="tick.y+4" text-anchor="end">{{ shortMetric(tick.value) }}</text>
+            </g>
+            <path v-if="points.length > 1" :d="areaPath" fill="url(#kl-trend-fill)" />
+            <path :d="linePath" class="chart-line" />
+            <g v-for="(point,index) in points" :key="index" tabindex="0" role="button" :aria-label="point.day+' '+seriesTitle+' '+displayValue(point.value)" :aria-pressed="index === currentPoint"
+              @click="selectedPoint = index" @keydown.enter.prevent="selectedPoint = index" @keydown.space.prevent="selectedPoint = index">
+              <circle :cx="point.x" :cy="point.y" r="13" fill="transparent" />
+              <circle class="chart-marker" :cx="point.x" :cy="point.y" :r="index === currentPoint ? 5 : 3" />
+              <text :x="point.x" y="165" text-anchor="middle">{{ point.day }}</text>
+            </g>
+          </svg>
+          <div class="chart-caption"><span>每日统计</span><strong aria-live="polite">{{ points[currentPoint]?.day }} · {{ displayValue(points[currentPoint]?.value) }}</strong></div>
+        </template>
+        <p v-else class="empty-panel">{{ loading ? '正在加载学习趋势…' : (loadError ? '趋势暂不可用' : '暂无趋势数据') }}</p>
+      </article>
 
-        <section class="panel">
-          <div class="panel-header">
-            <div>
-              <h2>学习漏斗</h2>
-              <p>从注册到持续学习的关键转化节点</p>
-            </div>
-          </div>
-          <div class="funnel-list">
-            <div v-for="item in funnelData" :key="item.label" class="funnel-row">
-              <div class="funnel-label">
-                <span>{{ item.label }}</span>
-                <b>{{ item.rate }}%</b>
-              </div>
-              <div class="funnel-track">
-                <span :style="{ width: `${item.rate}%`, background: item.color }"></span>
-              </div>
-              <small>{{ formatNumber(item.count) || '0' }} 人</small>
-            </div>
-          </div>
-        </section>
-      </div>
+      <article class="panel">
+        <div class="panel-header"><div><h2>待办与快捷入口</h2><p>直接跳到对应的业务页面</p></div></div>
+        <div class="todo-list">
+          <button v-for="todo in allowedTodos" :key="todo.label" type="button" class="todo-item" @click="router.push(todo.path)">
+            <span class="todo-leading"><span class="todo-icon"><el-icon><List /></el-icon></span>{{ todo.label }}</span><b :class="{ warning: todo.level === 'danger' && todo.count > 0 }">{{ formatNumber(todo.count) }}</b><el-icon class="todo-arrow"><ArrowRight /></el-icon>
+          </button>
+          <p v-if="!allowedTodos.length" class="empty-panel small">{{ loading ? '正在加载…' : (loadError ? '待办暂不可用' : '当前无可查看的待办') }}</p>
+        </div>
+        <div v-if="allowedShortcuts.length" class="shortcut-grid"><el-button v-for="shortcut in allowedShortcuts" :key="shortcut.path" plain @click="router.push(shortcut.path)">{{ shortcut.label }}</el-button></div>
+      </article>
 
-      <div class="insight-stack">
-        <section class="panel">
-          <div class="panel-header compact">
-            <div>
-              <h2>学科表现</h2>
-              <p>近 7 日闯关占比</p>
-            </div>
+      <article class="panel">
+        <div class="panel-header"><div><h2>学习漏斗</h2><p>从注册到持续学习</p></div></div>
+        <div v-if="funnelData.length" class="progress-list">
+          <div v-for="item in funnelData" :key="item.label" class="progress-row">
+            <span>{{ item.label }}</span><span class="progress-track"><i :style="{ width: safePercent(item.rate)+'%' }"></i></span><b>{{ item.rate }}%</b><small>{{ formatNumber(item.count) ?? '—' }} 人</small>
           </div>
-          <div class="progress-list">
-            <div v-for="subject in subjectPerformance" :key="subject.name" class="progress-item">
-              <div class="progress-meta">
-                <span>{{ subject.name }}</span>
-                <b>{{ subject.value }}%</b>
-              </div>
-              <div class="progress-track">
-                <span :style="{ width: `${subject.value}%`, background: subject.color }"></span>
-              </div>
-            </div>
-          </div>
-        </section>
+        </div><p v-else class="empty-panel small">暂无数据</p>
+      </article>
 
-        <section class="panel">
-          <div class="panel-header compact">
-            <div>
-              <h2>内容健康度</h2>
-              <p>题库和关卡供给状态</p>
-            </div>
+      <article class="panel">
+        <div class="panel-header"><div><h2>学科表现</h2><p>近 7 天闯关占比</p></div></div>
+        <div v-if="subjectPerformance.length" class="progress-list">
+          <div v-for="item in subjectPerformance" :key="item.name" class="progress-row">
+            <span>{{ item.name }}</span><span class="progress-track"><i :style="{ width: safePercent(item.value)+'%' }"></i></span><b>{{ item.value }}%</b>
           </div>
-          <div class="health-list">
-            <div v-for="item in contentHealth" :key="item.label" class="health-item">
-              <div>
-                <span>{{ item.label }}</span>
-                <small>{{ item.desc }}</small>
-              </div>
-              <el-progress
-                :percentage="item.value"
-                :color="item.color"
-                :stroke-width="8"
-                :show-text="false"
-              />
-              <b>{{ item.value }}%</b>
-            </div>
+        </div><p v-else class="empty-panel small">暂无数据</p>
+      </article>
+      <article class="panel">
+        <div class="panel-header"><div><h2>内容健康度</h2><p>题库和关卡供给状态</p></div></div>
+        <div v-if="contentHealth.length" class="progress-list">
+          <div v-for="item in contentHealth" :key="item.label" class="progress-row">
+            <span :title="item.desc">{{ item.label }}</span><span class="progress-track"><i :style="{ width: safePercent(item.value)+'%' }"></i></span><b>{{ item.value }}%</b><small>{{ item.desc }}</small>
           </div>
-        </section>
-      </div>
-
-      <aside class="ops-stack">
-        <section class="panel">
-          <div class="panel-header compact">
-            <div>
-              <h2>待办与异常</h2>
-              <p>优先处理影响体验的事项</p>
-            </div>
-          </div>
-          <div class="todo-list">
-            <button v-for="todo in todos" :key="todo.label" type="button" class="todo-item" @click="router.push(todo.path || '/dashboard')">
-              <span class="todo-dot" :class="todo.level"></span>
-              <span>{{ todo.label }}</span>
-              <b>{{ todo.count }}</b>
-            </button>
-          </div>
-        </section>
-
-        <section class="panel">
-          <div class="panel-header compact">
-            <div>
-              <h2>快捷入口</h2>
-              <p>高频后台操作</p>
-            </div>
-          </div>
-          <div class="shortcut-grid">
-            <button
-              v-for="shortcut in shortcuts"
-              :key="shortcut.label"
-              type="button"
-              class="shortcut-button"
-              @click="router.push(shortcut.path)"
-            >
-              <span>{{ shortcut.short }}</span>
-              <b>{{ shortcut.label }}</b>
-            </button>
-          </div>
-        </section>
-
-        <section class="panel">
-          <div class="panel-header compact">
-            <div>
-              <h2>最近动态</h2>
-              <p>内容和系统变更</p>
-            </div>
-          </div>
-          <div class="activity-list">
-            <div v-for="activity in recentActivities" :key="activity.title" class="activity-item">
-              <span>{{ activity.time }}</span>
-              <b>{{ activity.title }}</b>
-              <small>{{ activity.desc }}</small>
-            </div>
-          </div>
-        </section>
-      </aside>
+        </div><p v-else class="empty-panel small">暂无数据</p>
+      </article>
+      <article class="panel">
+        <div class="panel-header"><div><h2>最近动态</h2><p>内容与系统变更</p></div></div>
+        <ul v-if="recentActivities.length" class="activity-list"><li v-for="(activity,i) in recentActivities" :key="i"><time>{{ activity.time }}</time><strong>{{ activity.title }}</strong><small>{{ activity.desc }}</small></li></ul><p v-else class="empty-panel small">暂无动态</p>
+      </article>
     </section>
   </div>
 </template>
-
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { getDashboardStats } from '@/api/request'
+import { useUserStore } from '@/stores/user'
+import { User, DataLine, CircleCheck, Reading, ShoppingBag, List, Clock, Refresh, ArrowRight } from '@element-plus/icons-vue'
 
 type MetricTone = 'coral' | 'teal' | 'gold' | 'blue' | 'violet' | 'red'
 
@@ -247,16 +160,17 @@ const router = useRouter()
 const loading = ref(false)
 const loadError = ref('')
 const lastUpdated = ref('')
-const timeRange = ref('近 7 天')
-const timeRangeOptions = ['今日', '近 7 天', '近 30 天']
+const userStore = useUserStore()
+const currentDate = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', weekday: 'short' }).format(new Date())
+const metricIcons = { coral: User, teal: DataLine, gold: CircleCheck, blue: Reading, violet: ShoppingBag, red: List }
 
 const summaryMetrics = ref<SummaryMetric[]>([
-  { key: 'totalUsers', label: '注册用户', value: '0', badge: '实时', note: '累计注册普通账号', tone: 'coral' },
-  { key: 'todayActiveUsers', label: '今日活跃', value: '0', badge: '今日', note: '今日有学习统计的用户', tone: 'teal' },
-  { key: 'completionRate', label: '闯关完成率', value: '0%', badge: '近 7 天', note: '学习记录通过率', tone: 'gold' },
-  { key: 'totalQuestions', label: '题目总量', value: '0', badge: '实时', note: '题库题目供给', tone: 'blue' },
-  { key: 'totalOrders', label: '订单数量', value: '0', badge: '实时', note: '订阅和会员订单', tone: 'violet' },
-  { key: 'pendingItems', label: '待处理', value: '0', badge: '需关注', note: '异常、审核与反馈合计', tone: 'red' },
+  { key: 'totalUsers', label: '注册用户', value: '—', badge: '实时', note: '累计注册普通账号', tone: 'coral' },
+  { key: 'todayActiveUsers', label: '今日活跃', value: '—', badge: '今日', note: '今日有学习统计的用户', tone: 'teal' },
+  { key: 'completionRate', label: '闯关完成率', value: '—', badge: '近 7 天', note: '学习记录通过率', tone: 'gold' },
+  { key: 'totalQuestions', label: '题目总量', value: '—', badge: '实时', note: '题库题目供给', tone: 'blue' },
+  { key: 'totalOrders', label: '订单数量', value: '—', badge: '实时', note: '订阅和会员订单', tone: 'violet' },
+  { key: 'pendingItems', label: '待处理', value: '—', badge: '需关注', note: '异常、审核与反馈合计', tone: 'red' },
 ])
 
 const trendData = ref<TrendPoint[]>([])
@@ -266,22 +180,48 @@ const contentHealth = ref<HealthPoint[]>([])
 const todos = ref<TodoPoint[]>([])
 
 const shortcuts = [
-  { label: '新增题目', short: '题', path: '/question-bank' },
-  { label: '关卡管理', short: '关', path: '/content' },
-  { label: '用户管理', short: '人', path: '/system/user' },
-  { label: '版本发布', short: '版', path: '/system/version' },
+  { label: '新增题目', path: '/question-bank/new', permission: 'admin:question:read' },
+  { label: '关卡管理', path: '/content', permission: 'admin:subject:read' },
+  { label: '用户管理', path: '/system/user', permission: 'admin:user:read' },
+  { label: '版本管理', path: '/system/version', permission: 'admin:version:read' },
 ]
-
+const allowedShortcuts = computed(() => shortcuts.filter(item => userStore.hasPermission(item.permission)))
+const todoRoutes = [
+  { match: /审核/, path: '/content/audit', permission: 'admin:content:read' },
+  { match: /题/, path: '/question-bank', permission: 'admin:question:read' },
+  { match: /关卡/, path: '/content', permission: 'admin:subject:read' },
+  { match: /订单/, path: '/order', permission: 'admin:order:read' },
+  { match: /版本/, path: '/system/version', permission: 'admin:version:read' },
+]
+const allowedTodos = computed(() => todos.value.flatMap(todo => {
+  const link = todoRoutes.find(item => item.match.test(todo.label))
+  return link && userStore.hasPermission(link.permission) ? [{ ...todo, path: link.path }] : []
+}))
 const recentActivities = ref<ActivityPoint[]>([])
-
-const trendMax = computed(() => Math.max(
-  1,
-  ...trendData.value.flatMap(item => [Number(item.answers) || 0, Number(item.active) || 0])
-))
-
-function trendHeight(value: number) {
-  return Math.max(8, Math.round((Number(value) || 0) / trendMax.value * 100))
-}
+const seriesOptions = [{key:'answers',label:'答题数'}, {key:'active',label:'活跃用户'}, {key:'finish',label:'完成率'}] as const
+const metricKey = ref<(typeof seriesOptions)[number]['key']>('answers')
+const seriesTitle = computed(() => seriesOptions.find(i=>i.key===metricKey.value)?.label ?? '')
+const selectedPoint = ref<number | null>(null)
+const currentPoint = computed(() => Math.min(selectedPoint.value ?? Math.max(0, points.value.length-1), Math.max(0, points.value.length-1)))
+const ceiling = computed(() => {
+  if (metricKey.value === 'finish') return 100
+  const max = Math.max(1, ...trendData.value.map(i=>Number(i[metricKey.value]) || 0))
+  const step = Math.pow(10, Math.floor(Math.log10(max)))
+  return Math.max(4, Math.ceil(max/step) * step)
+})
+const points = computed(() => trendData.value.map((item,index,all) => {
+  const value = Math.max(0, Number(item[metricKey.value]) || 0)
+  return { day:item.day, value, x:all.length === 1 ? 350 : 70 + index*558/(all.length-1), y:138-Math.min(1,value/ceiling.value)*116 }
+}))
+const ticks = computed(() => Array.from({length:5},(_,i)=>({value:ceiling.value*i/4,y:138-i*29})))
+const linePath = computed(() => points.value.map((p,i)=>(i?'L':'M') + p.x + ',' + p.y).join(' '))
+const areaPath = computed(() => {
+  const first=points.value[0], last=points.value[points.value.length-1]
+  return first && last ? linePath.value + ' L'+last.x+',138 L'+first.x+',138 Z' : ''
+})
+const displayValue = (value?: number) => value === undefined ? '—' : value.toLocaleString('zh-CN') + (metricKey.value === 'finish' ? '%' : '')
+const shortMetric = (value: number) => metricKey.value === 'finish' ? value+'%' : Intl.NumberFormat('zh-CN', { notation:'compact', maximumFractionDigits:1 }).format(value)
+const safePercent = (value: number) => Math.max(0, Math.min(100, Number(value) || 0))
 
 function formatNumber(value: unknown) {
   if (typeof value === 'number') return value.toLocaleString('zh-CN')
@@ -307,6 +247,7 @@ function hydrateList<T>(value: unknown, fallback: T[] = []) {
 }
 
 async function fetchStats() {
+  if (loading.value) return
   loading.value = true
   loadError.value = ''
   try {
@@ -322,10 +263,7 @@ async function fetchStats() {
       funnelData.value = hydrateList<FunnelPoint>(res.data.funnelData)
       subjectPerformance.value = hydrateList<ProgressPoint>(res.data.subjectPerformance)
       contentHealth.value = hydrateList<HealthPoint>(res.data.contentHealth)
-      todos.value = hydrateList<TodoPoint>(res.data.todos).map(item => ({
-        ...item,
-        path: item.path || (item.label.includes('审核') ? '/content/audit' : item.label.includes('题') ? '/question-bank' : item.label.includes('订单') ? '/order' : '/tasks'),
-      }))
+      todos.value = hydrateList<TodoPoint>(res.data.todos)
       recentActivities.value = hydrateList<ActivityPoint>(res.data.recentActivities)
       lastUpdated.value = new Date().toLocaleTimeString('zh-CN', { hour12: false, hour: '2-digit', minute: '2-digit' })
     } else {
@@ -338,475 +276,70 @@ async function fetchStats() {
   }
 }
 
-// 监听时间范围变化
-watch(timeRange, () => fetchStats())
-
 onMounted(() => fetchStats())
 </script>
-
 <style scoped>
-.dashboard {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  min-width: 0;
-}
-
-.dashboard-header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 18px;
-}
-
-.eyebrow {
-  color: var(--primary);
-  font-size: 13px;
-  font-weight: 800;
-}
-
-.dashboard-header h1 {
-  margin-top: 4px;
-  color: var(--admin-text);
-  font-size: 28px;
-  line-height: 1.2;
-}
-
-.header-copy {
-  margin-top: 8px;
-  color: var(--admin-muted);
-  font-size: 14px;
-}
-
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
-.last-updated { color: var(--admin-muted); font-size: var(--font-size-caption); }
-
-.metric-grid {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.metric-card,
-.panel {
-  background: var(--admin-surface);
-  border: 1px solid var(--admin-border);
-  border-radius: 8px;
-  box-shadow: var(--admin-shadow);
-}
-
-.metric-card {
-  position: relative;
-  min-height: 132px;
-  padding: 16px;
-  overflow: hidden;
-}
-
-.metric-card::before {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 4px;
-  background: var(--metric-color);
-}
-
-.tone-coral { --metric-color: #FF6B6B; }
-.tone-teal { --metric-color: #4ECDC4; }
-.tone-gold { --metric-color: #F6C85F; }
-.tone-blue { --metric-color: #6C8CFF; }
-.tone-violet { --metric-color: #A78BFA; }
-.tone-red { --metric-color: #F05252; }
-
-.metric-topline {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  color: var(--admin-muted);
-  font-size: 13px;
-}
-
-.metric-topline b {
-  color: var(--metric-color);
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.metric-value {
-  margin-top: 14px;
-  color: var(--admin-text);
-  font-size: 28px;
-  font-weight: 800;
-  line-height: 1;
-}
-
-.metric-note {
-  margin-top: 12px;
-  color: var(--admin-muted);
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-.dashboard-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.86fr) 300px;
-  gap: 16px;
-  align-items: start;
-}
-
-.main-stack,
-.insight-stack,
-.ops-stack {
-  display: grid;
-  gap: 16px;
-}
-
-.panel {
-  min-width: 0;
-  padding: 18px;
-}
-
-.panel-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.panel-header.compact {
-  margin-bottom: 14px;
-}
-
-.panel h2 {
-  color: var(--admin-text);
-  font-size: 17px;
-  line-height: 1.3;
-}
-
-.panel p {
-  margin-top: 4px;
-  color: var(--admin-muted);
-  font-size: 12px;
-}
-
-.trend-chart {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 12px;
-  height: 226px;
-  padding-top: 14px;
-  border-bottom: 1px solid var(--admin-border);
-}
-
-.trend-day {
-  min-width: 0;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) 24px;
-  gap: 8px;
-  align-items: end;
-}
-
-.bar-group {
-  display: flex;
-  align-items: end;
-  justify-content: center;
-  gap: 5px;
-  height: 100%;
-}
-
-.bar {
-  width: 12px;
-  min-height: 16px;
-  border-radius: 6px 6px 0 0;
-}
-
-.bar.answer,
-.legend.answer {
-  background: #FF6B6B;
-}
-
-.bar.active,
-.legend.active {
-  background: #4ECDC4;
-}
-
-.bar.finish,
-.legend.finish {
-  background: #F6C85F;
-}
-
-.day-label {
-  color: var(--admin-muted);
-  font-size: 12px;
-  text-align: center;
-}
-
-.legend-row {
-  display: flex;
-  gap: 18px;
-  flex-wrap: wrap;
-  margin-top: 14px;
-  color: var(--admin-muted);
-  font-size: 12px;
-}
-
-.legend-row span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.legend {
-  width: 10px;
-  height: 10px;
-  display: inline-block;
-  border-radius: 3px;
-}
-
-.funnel-list,
-.progress-list,
-.health-list,
-.todo-list,
-.activity-list {
-  display: grid;
-  gap: 14px;
-}
-
-.funnel-row {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 7px;
-}
-
-.funnel-label,
-.progress-meta,
-.todo-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.todo-item {
-  width: 100%;
-  padding: var(--space-2);
-  color: inherit;
-  cursor: pointer;
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-control);
-}
-
-.todo-item:hover,
-.todo-item:focus-visible { background: var(--color-gray-50); }
-
-.funnel-label,
-.progress-meta {
-  color: #4B5563;
-  font-size: 13px;
-}
-
-.funnel-label b,
-.progress-meta b {
-  color: var(--admin-text);
-}
-
-.funnel-track,
-.progress-track {
-  height: 10px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: #EEF2F7;
-}
-
-.funnel-track span,
-.progress-track span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-}
-
-.funnel-row small {
-  color: var(--admin-muted);
-  font-size: 12px;
-}
-
-.health-item {
-  display: grid;
-  grid-template-columns: minmax(96px, 1fr) minmax(80px, 0.8fr) 42px;
-  gap: 10px;
-  align-items: center;
-}
-
-.health-item span,
-.todo-item span,
-.activity-item b {
-  color: var(--admin-text);
-  font-size: 13px;
-}
-
-.health-item small,
-.activity-item small,
-.activity-item span {
-  display: block;
-  margin-top: 3px;
-  color: var(--admin-muted);
-  font-size: 12px;
-}
-
-.health-item b {
-  color: var(--admin-text);
-  font-size: 13px;
-  text-align: right;
-}
-
-.todo-item {
-  min-height: 38px;
-  padding: 0 0 10px;
-  border-bottom: 1px solid var(--admin-border);
-}
-
-.todo-item:last-child {
-  border-bottom: 0;
-  padding-bottom: 0;
-}
-
-.todo-dot {
-  width: 8px;
-  height: 8px;
-  flex: 0 0 auto;
-  border-radius: 50%;
-  background: #4ECDC4;
-}
-
-.todo-dot.danger {
-  background: #F05252;
-}
-
-.todo-dot + span {
-  flex: 1;
-}
-
-.todo-item b {
-  color: var(--admin-text);
-}
-
-.shortcut-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.shortcut-button {
-  min-width: 0;
-  min-height: 76px;
-  padding: 12px 8px;
-  border: 1px solid var(--admin-border);
-  border-radius: 8px;
-  background: var(--admin-surface-soft);
-  color: var(--admin-text);
-  cursor: pointer;
-  transition: border-color 0.2s ease, transform 0.2s ease;
-}
-
-.shortcut-button:hover {
-  border-color: var(--primary);
-  transform: translateY(-1px);
-}
-
-.shortcut-button span {
-  width: 30px;
-  height: 30px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 8px;
-  color: #fff;
-  background: linear-gradient(135deg, var(--primary), var(--teal));
-  font-weight: 800;
-}
-
-.shortcut-button b {
-  display: block;
-  margin-top: 9px;
-  font-size: 13px;
-}
-
-.activity-item {
-  position: relative;
-  padding-left: 16px;
-}
-
-.activity-item::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 5px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--teal);
-}
-
-@media (max-width: 1280px) {
-  .metric-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .dashboard-grid {
-    grid-template-columns: minmax(0, 1.3fr) minmax(280px, 0.85fr);
-  }
-
-  .ops-stack {
-    grid-column: 1 / -1;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 1100px) {
-  .dashboard-header {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .header-actions {
-    justify-content: flex-start;
-  }
-
-  .metric-grid,
-  .dashboard-grid,
-  .ops-stack {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 720px) {
-  .metric-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .trend-chart {
-    gap: 8px;
-  }
-
-  .bar {
-    width: 8px;
-  }
-
-  .health-item {
-    grid-template-columns: 1fr;
-  }
-
-  .health-item b {
-    text-align: left;
-  }
-}
+.dashboard { display:flex;flex-direction:column;gap:15px;height:100%;overflow:auto;min-width:0;padding:0 2px 8px; }
+.dashboard-hero { position:relative;isolation:isolate;flex:none;min-height:183px;overflow:hidden;border-radius:22px;background:linear-gradient(108deg,#19387e,#2d51bf 60%,#5676ee);color:#fff;padding:23px 27px;box-shadow:0 8px 20px #325bc425; }
+.hero-copy { position:relative;z-index:1; }
+.hero-copy .eyebrow { color:#e1eaff;font-size:11px;letter-spacing:.14em;font-weight:650; }
+.hero-copy h1 { margin:6px 0 6px;font-size:clamp(26px,3.1vw,40px);line-height:1.2;letter-spacing:-.04em; }
+.hero-copy p { font-size:13px;color:#eef2ff; }
+.hero-copy span { display:inline-flex;align-items:center;gap:6px;margin-top:13px;padding:2px 8px;border-radius:8px;border:1px solid #ffffff69;background:#ffffff19;font-size:11px; }
+.planet { position:absolute;inset:0 0 0 auto;width:48%;height:100%;z-index:-1; }
+.overview-heading,.overview-heading > div { display:flex;align-items:center;gap:8px; }
+.overview-heading { justify-content:space-between;margin-top:3px;flex:none; }
+.overview-heading h2,.panel h2 { font-size:17px;line-height:1.3;letter-spacing:-.022em; }
+.overview-heading span { color:var(--admin-muted);font-size:11px; }
+.overview-heading button { min-height:34px;height:34px; }
+.overview-heading button .el-icon { margin-right:5px; }
+.metric-grid { display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:11px;flex:none; }
+.metric-card,.panel { border:1px solid var(--admin-border);border-radius:var(--radius-card);background:var(--admin-surface);box-shadow:var(--admin-shadow);min-width:0; }
+.metric-card { padding:13px; }
+.metric-topline { display:flex;align-items:center;gap:6px;color:var(--admin-muted);font-size:12px; }
+.metric-icon,.todo-icon { display:inline-grid;place-items:center;width:25px;height:25px;flex:none;border-radius:8px;color:var(--kl-accent);background:var(--admin-selected); }
+.metric-topline small { margin-left:auto;font-size:10px;white-space:nowrap; }
+.metric-value { font-size:clamp(22px,2.15vw,32px);font-weight:780;letter-spacing:-.04em;line-height:1.2;margin:10px 0 4px;font-variant-numeric:tabular-nums; }
+.metric-card p,.panel p { color:var(--admin-muted);font-size:11px;line-height:1.55; }
+.dashboard-grid { display:grid;grid-template-columns:minmax(0,1.8fr) minmax(285px,1fr);gap:14px;align-items:stretch; }
+.panel { padding:16px; }
+.panel-header { display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:12px; }
+.panel-header p { margin-top:4px; }
+.track-tabs { display:flex;align-items:center;gap:2px;white-space:nowrap;background:var(--admin-surface-soft);border:1px solid var(--admin-border);border-radius:9px;padding:2px; }
+.track-tabs button { border:0;background:transparent;color:var(--admin-muted);border-radius:6px;padding:4px 7px;cursor:pointer;font-size:11px; }
+.track-tabs button[aria-pressed=true] { background:var(--admin-surface);color:var(--admin-text);box-shadow:0 1px 3px #10192d30;font-weight:680; }
+.trend-chart { width:100%;display:block;height:200px;overflow:visible; }
+.trend-chart text { fill:var(--admin-muted);font-size:12px; }
+.chart-grid { stroke:var(--admin-border); }
+.chart-line { fill:none;stroke:var(--kl-accent);stroke-width:3;stroke-linejoin:round; }
+.chart-marker { fill:var(--admin-surface);stroke:var(--kl-accent);stroke-width:2; }
+.trend-chart g[tabindex] { cursor:pointer; }
+.trend-chart g[tabindex]:focus-visible { outline:none; }
+.trend-chart g[tabindex]:focus-visible .chart-marker { stroke-width:4; }
+.chart-caption { display:flex;justify-content:space-between;color:var(--admin-muted);font-size:11px; }
+.chart-caption strong { color:var(--admin-text); }
+.todo-list { display:grid; }
+.todo-item { display:flex;align-items:center;gap:7px;width:100%;text-align:left;padding:9px 3px;background:none;border:0;border-bottom:1px solid var(--admin-border);color:var(--admin-text);cursor:pointer;font-size:12px; }
+.todo-item:hover { background:var(--admin-selected); }
+.todo-leading { display:flex;align-items:center;gap:8px; }
+.todo-item b { margin-left:auto;padding:0 7px;border-radius:7px;background:var(--admin-selected);color:var(--kl-accent); }
+.todo-item b.warning { background:var(--color-warning-50);color:var(--color-warning-700); }
+.todo-arrow { color:var(--admin-muted); }
+.shortcut-grid { display:flex;flex-wrap:wrap;gap:6px;margin-top:10px; }
+.shortcut-grid .el-button { margin:0;height:31px;min-height:31px;padding:0 8px;font-size:11px; }
+.progress-list { display:grid;gap:9px; }
+.progress-row { display:grid;grid-template-columns:minmax(76px,auto) minmax(40px,1fr) 40px;align-items:center;gap:4px 11px;font-size:12px; }
+.progress-track { height:7px;border-radius:8px;overflow:hidden;background:var(--admin-surface-soft); }
+.progress-track i { display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#789eff,#4d63f4); }
+.progress-row small { grid-column:1/-1;color:var(--admin-muted); }
+.progress-row b { text-align:right; }
+.activity-list { list-style:none;display:grid;gap:8px; }
+.activity-list li { display:grid;grid-template-columns:auto 1fr;gap:2px 8px;padding-bottom:6px;border-bottom:1px solid var(--admin-border);font-size:12px;overflow-wrap:anywhere; }
+.activity-list time,.activity-list small { color:var(--admin-muted); }
+.activity-list small { grid-column:1/-1; }
+.empty-panel { padding:43px 8px;text-align:center; }
+.empty-panel.small { padding:12px 3px; }
+@media(max-width:1320px){.metric-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.metric-card{padding:10px 12px}.metric-value{margin-top:6px}}
+@media(max-width:850px){.dashboard-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.metric-topline small{display:none}.dashboard{gap:11px;padding:0}.dashboard-hero{min-height:150px;padding:16px}.hero-copy p{max-width:69%}.planet{width:53%;opacity:.75}.panel{padding:11px}.trend-heading{flex-wrap:wrap}.trend-chart{height:auto;min-height:92px}}
 </style>

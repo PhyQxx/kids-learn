@@ -1,12 +1,7 @@
 <template>
   <div>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-      <span style="font-size:15px;font-weight:600">年级管理</span>
-      <el-button type="primary" @click="openDialog()">新增年级</el-button>
-    </div>
-
-    <div ref="tableBox">
-    <el-table :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight">
+    <div>
+    <el-table empty-text="暂无年级，可新增年级。" :data="tableData" stripe v-loading="loading">
       <el-table-column prop="levelCode" label="年级编码" width="100" />
       <el-table-column prop="levelName" label="年级名称" />
       <el-table-column prop="ageGroup" label="年龄段" width="120">
@@ -68,9 +63,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getGradeLevelList, saveGradeLevel, deleteGradeLevel } from '@/api/request'
-import { useTableHeight } from '@/composables/useTableHeight'
 
-const { tableBox, tableMaxHeight } = useTableHeight()
 
 const loading = ref(false)
 const saving = ref(false)
@@ -129,4 +122,5 @@ async function handleDelete(id: number) {
 }
 
 onMounted(() => fetchData())
+defineExpose({ openCreate: () => openDialog() })
 </script>

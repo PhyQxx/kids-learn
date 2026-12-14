@@ -24,7 +24,7 @@
       </el-select>
     </div>
 
-    <el-table :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight" @selection-change="handleSelectionChange">
+    <el-table empty-text="此关卡没有匹配的题目。" :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight" @selection-change="handleSelectionChange">
       <el-table-column type="selection" width="50" />
       <el-table-column prop="questionType" label="题型" width="90">
         <template #default="{ row }">{{ questionTypeLabel(row.questionType) }}</template>
@@ -473,7 +473,7 @@ onMounted(() => fetchData())
 }
 
 .primary-btn {
-  background: #ff6b6b;
+  background: var(--primary);
   border-color: #ff6b6b;
 }
 

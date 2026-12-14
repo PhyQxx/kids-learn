@@ -2,22 +2,23 @@
   <el-container class="admin-layout">
     <el-aside v-if="!isMobile" :width="isCollapse ? '72px' : '232px'" class="aside">
       <div class="logo" :class="{ collapsed: isCollapse }">
-        <span class="logo-mark">K</span>
+        <span class="logo-mark"><svg class="planet-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><ellipse cx="12" cy="12" rx="10" ry="3.5" transform="rotate(-35 12 12)"/><path d="M20 3v4m-2-2h4"/></svg></span>
         <div v-show="!isCollapse" class="logo-copy">
           <span class="logo-title">趣学星球</span>
-          <small>管理后台</small>
+          <small>运营控制台</small>
         </div>
       </div>
       <div v-if="!userStore.userInfo" class="menu-skeleton" aria-label="正在加载菜单">
         <el-skeleton :rows="8" animated />
       </div>
       <AdminNavMenu v-else :groups="visibleGroups" :active-path="route.path" :collapsed="isCollapse" />
+      <div v-if="!isCollapse && userStore.userInfo" class="aside-account"><el-avatar :size="30" class="admin-avatar">{{ userInitial }}</el-avatar><div><b>{{ userDisplayName }}</b><small>{{ userStore.isAdmin ? '管理员' : '后台用户' }}</small></div></div>
     </el-aside>
 
     <el-drawer v-model="mobileMenuOpen" class="mobile-nav-drawer" direction="ltr" size="280px" :with-header="false">
       <div class="logo">
-        <span class="logo-mark">K</span>
-        <div class="logo-copy"><span class="logo-title">趣学星球</span><small>管理后台</small></div>
+        <span class="logo-mark"><svg class="planet-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><ellipse cx="12" cy="12" rx="10" ry="3.5" transform="rotate(-35 12 12)"/><path d="M20 3v4m-2-2h4"/></svg></span>
+        <div class="logo-copy"><span class="logo-title">趣学星球</span><small>运营控制台</small></div>
       </div>
       <div v-if="!userStore.userInfo" class="menu-skeleton"><el-skeleton :rows="8" animated /></div>
       <AdminNavMenu v-else :groups="visibleGroups" :active-path="route.path" @select="mobileMenuOpen = false" />
@@ -33,19 +34,23 @@
               <Fold v-else />
             </el-icon>
           </el-button>
-          <span class="workspace-label">运营工作台</span>
+          <span class="workspace-label">工作台 <span aria-hidden="true">›</span></span>
+          <strong class="route-title">{{ route.meta.title }}</strong>
         </div>
 
         <div class="header-right">
-          <el-button class="search-trigger" plain @click="searchOpen = true">
+          <el-button class="search-trigger" plain aria-label="搜索后台页面" @click="openSearch">
             <el-icon><Search /></el-icon>
             <span>搜索页面</span>
-            <kbd>⌘K</kbd>
+            <kbd>{{ shortcutHint }}</kbd>
+          </el-button>
+          <el-button class="theme-trigger" plain :aria-label="darkMode ? '切换浅色模式' : '切换深色模式'" @click="toggleTheme">
+            <el-icon><Sunny v-if="darkMode" /><Moon v-else /></el-icon>
           </el-button>
           <el-dropdown @command="handleCommand">
             <button type="button" class="user-info">
-              <el-avatar :size="34" class="admin-avatar">A</el-avatar>
-              <span class="user-name">{{ userStore.userInfo?.realName || '管理员' }}</span>
+              <el-avatar :size="30" class="admin-avatar">{{ userInitial }}</el-avatar>
+              <span class="user-name">{{ userDisplayName }}</span>
               <el-icon><ArrowDown /></el-icon>
             </button>
             <template #dropdown>
@@ -64,8 +69,8 @@
       </el-main>
     </el-container>
 
-    <el-dialog v-model="searchOpen" class="command-dialog" width="600px" title="搜索后台页面" append-to-body>
-      <el-input v-model="searchKeyword" size="large" clearable autofocus placeholder="输入页面名称或功能关键词" :prefix-icon="Search" />
+    <el-dialog v-model="searchOpen" class="command-dialog" width="530px" title="搜索后台页面" append-to-body @opened="searchInput?.focus()">
+      <el-input ref="searchInput" v-model="searchKeyword" size="large" clearable aria-label="页面名称或功能关键词" placeholder="输入页面名称或功能关键词" :prefix-icon="Search" @keydown.enter.prevent="openFirstResult" />
       <div class="command-results">
         <button v-for="item in searchResults" :key="item.path" type="button" @click="goToSearchResult(item.path)">
           <span>{{ item.label }}</span>
@@ -80,7 +85,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { DataLine, Reading, Trophy, Promotion, UserFilled, Setting, Search } from '@element-plus/icons-vue'
+import { DataLine, Reading, Trophy, Promotion, UserFilled, Setting, Search, Sunny, Moon } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import AdminEmptyState from '@/components/admin/AdminEmptyState.vue'
 import AdminNavMenu, { type AdminNavGroup } from '@/components/admin/AdminNavMenu.vue'
@@ -93,6 +98,32 @@ const isMobile = ref(false)
 const mobileMenuOpen = ref(false)
 const searchOpen = ref(false)
 const searchKeyword = ref('')
+const searchInput = ref<{ focus: () => void }>()
+const darkMode = ref(false)
+const shortcutHint = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'
+const userDisplayName = computed(() => userStore.userInfo?.realName || userStore.userInfo?.nickname || '后台用户')
+const userInitial = computed(() => [...userDisplayName.value][0] || '趣')
+
+function setTheme(dark: boolean, persist = false) {
+  darkMode.value = dark
+  document.documentElement.classList.toggle('dark', dark)
+  if (persist) localStorage.setItem('kidslearn-admin-theme', dark ? 'dark' : 'light')
+}
+
+function toggleTheme() {
+  setTheme(!darkMode.value, true)
+}
+
+function openSearch() {
+  if (searchOpen.value) return
+  searchKeyword.value = ''
+  searchOpen.value = true
+}
+
+function openFirstResult() {
+  const first = searchResults.value[0]
+  if (first) goToSearchResult(first.path)
+}
 let mediaQuery: MediaQueryList | null = null
 
 const navGroups: AdminNavGroup[] = [
@@ -146,9 +177,7 @@ const searchResults = computed(() => {
 
 // 权限检查函数
 function hasPerm(permission: string): boolean {
-  // 如果没有userInfo（还没加载完），暂时显示所有菜单
-  if (!userStore.userInfo) return true
-  return userStore.hasPermission(permission)
+  return Boolean(userStore.userInfo) && userStore.hasPermission(permission)
 }
 
 function toggleNavigation() {
@@ -164,7 +193,7 @@ function handleMediaChange(event: MediaQueryListEvent | MediaQueryList) {
 function handleShortcut(event: KeyboardEvent) {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
     event.preventDefault()
-    searchOpen.value = true
+    openSearch()
   }
 }
 
@@ -182,6 +211,7 @@ function handleCommand(command: string) {
 }
 
 onMounted(() => {
+  setTheme(localStorage.getItem('kidslearn-admin-theme') === 'dark')
   mediaQuery = window.matchMedia('(max-width: 1023px)')
   handleMediaChange(mediaQuery)
   mediaQuery.addEventListener('change', handleMediaChange)
@@ -189,189 +219,48 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  document.documentElement.classList.remove('dark')
   mediaQuery?.removeEventListener('change', handleMediaChange)
   window.removeEventListener('keydown', handleShortcut)
 })
 </script>
 
 <style scoped>
-.admin-layout {
-  height: 100vh;
-  background: var(--admin-bg);
-}
-
-.aside {
-  background: var(--admin-surface);
-  border-right: 1px solid var(--admin-border);
-  box-shadow: 4px 0 18px rgba(31, 41, 55, 0.04);
-  overflow-y: auto;
-  transition: width 0.24s ease;
-}
-
-.logo-copy {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.logo-copy small {
-  margin-top: -2px;
-  color: var(--admin-muted);
-  font-size: 10px;
-  line-height: 14px;
-}
-
-.logo {
-  height: 68px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 18px;
-  border-bottom: 1px solid var(--admin-border);
-}
-
-.logo.collapsed {
-  justify-content: center;
-  padding: 0;
-}
-
-.logo-mark {
-  width: 34px;
-  height: 34px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 8px;
-  color: #fff;
-  font-weight: 800;
-  background: linear-gradient(135deg, var(--primary), var(--teal));
-}
-
-.logo-title {
-  font-size: 18px;
-  font-weight: 800;
-  color: var(--admin-text);
-  letter-spacing: 0;
-}
-
-.menu-skeleton {
-  padding: var(--space-4);
-}
-
-.header {
-  height: var(--header-height);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 var(--space-6);
-  border-bottom: 1px solid var(--admin-border);
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(10px);
-}
-
-.header-left {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-}
-
-.collapse-btn {
-  color: var(--admin-muted);
-}
-
-.collapse-btn:hover {
-  color: var(--primary);
-  background: rgba(255, 107, 107, 0.08);
-}
-
-.workspace-label {
-  color: var(--color-gray-700);
-  font-weight: 600;
-}
-
-.header-right {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.user-info {
-  appearance: none;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: var(--space-1);
-  color: var(--admin-text);
-  cursor: pointer;
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-control);
-}
-
-.admin-avatar {
-  background: var(--primary);
-  font-weight: 700;
-}
-
-.main {
-  min-width: 0;
-  max-width: var(--content-max-width);
-  padding: var(--space-6);
-  background: var(--admin-bg);
-  overflow: hidden;
-}
-
-.search-trigger kbd {
-  padding: 1px 6px;
-  color: var(--admin-muted);
-  font: inherit;
-  font-size: var(--font-size-caption);
-  background: var(--color-gray-100);
-  border: 1px solid var(--admin-border);
-  border-radius: 4px;
-}
-
-.command-results {
-  max-height: 420px;
-  margin-top: var(--space-3);
-  overflow-y: auto;
-}
-
-.command-results > button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  padding: var(--space-3);
-  color: var(--admin-text);
-  text-align: left;
-  cursor: pointer;
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-control);
-}
-
-.command-results > button:hover,
-.command-results > button:focus-visible {
-  background: var(--color-brand-50);
-}
-
-.command-results small {
-  color: var(--admin-muted);
-}
-
-@media (max-width: 1023px) {
-  .header { padding: 0 var(--space-5); }
-  .main { padding: var(--space-5); }
-}
-
-@media (max-width: 767px) {
-  .header { padding: 0 var(--space-4); }
-  .main { padding: var(--space-4); overflow: auto; }
-  .workspace-label, .search-trigger span, .search-trigger kbd, .user-name { display: none; }
-  .page-fill { overflow: visible; }
-}
+.admin-layout { height:100vh;height:100dvh;background:var(--admin-bg); }
+.admin-layout > .el-container { min-width:0;min-height:0;flex-direction:column; }
+.aside { background:var(--admin-sidebar);border-right:1px solid var(--admin-border);overflow-y:auto;transition:width .24s ease;display:flex;flex-direction:column; }
+.logo { height:72px;display:flex;align-items:center;gap:10px;padding:0 16px;flex:none; }
+.logo.collapsed { justify-content:center;padding:0; }
+.logo-copy { display:flex;flex-direction:column;min-width:0; }
+.logo-copy small { color:var(--admin-muted);font-size:11px;line-height:15px; }
+.logo-mark { display:grid;place-items:center;width:37px;height:37px;flex:none;border-radius:12px;color:white;background:linear-gradient(145deg,#729cff,#385af3);box-shadow:inset 0 1px 0 #ffffff7a,0 4px 9px #3958e044; }
+.planet-mark { width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.45;stroke-linecap:round; }
+.logo-title { font-size:16px;font-weight:760;color:var(--admin-text);letter-spacing:.04em; }
+.aside-account { margin:auto 13px 0;padding:12px 4px;border-top:1px solid var(--admin-border);display:flex;align-items:center;gap:9px; }
+.aside-account b,.aside-account small { display:block;max-width:155px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:16px; }
+.aside-account small,.workspace-label { color:var(--admin-muted); }
+.menu-skeleton { padding:var(--space-4); }
+.header { height:var(--header-height);display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 28px;flex:none;border-bottom:1px solid var(--admin-border);background:color-mix(in srgb,var(--admin-surface) 90%,transparent);backdrop-filter:blur(16px); }
+.header-left,.header-right { display:flex;align-items:center;gap:9px;min-width:0; }
+.header-right { flex:none; }
+.workspace-label { white-space:nowrap;font-size:13px; }
+.workspace-label span { margin-left:5px; }
+.route-title { font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.collapse-btn { color:var(--admin-muted); }
+.collapse-btn:hover { color:var(--kl-accent);background:var(--admin-selected); }
+.search-trigger,.theme-trigger { height:34px;background:var(--admin-surface);border-color:var(--admin-border);padding:0 9px;margin:0; }
+.search-trigger :deep(.el-icon) { margin-right:6px; }
+.search-trigger kbd { margin-left:12px;padding:0 4px;color:var(--admin-muted);font:inherit;font-size:11px;background:var(--admin-surface-soft);border:1px solid var(--admin-border);border-radius:4px; }
+.user-info { display:flex;align-items:center;gap:7px;padding:4px;color:var(--admin-text);cursor:pointer;background:transparent;border:0;border-radius:var(--radius-control); }
+.admin-avatar { background:var(--admin-selected);color:var(--kl-accent);border-radius:9px;font-weight:700; }
+.user-name { max-width:94px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis; }
+.main { min-width:0;width:100%;max-width:var(--content-max-width);margin-inline:auto;padding:24px 28px;background:var(--admin-bg);overflow:hidden; }
+.command-results { max-height:55vh;margin-top:var(--space-3);overflow-y:auto; }
+.command-results > button { display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:10px 12px;color:var(--admin-text);text-align:left;cursor:pointer;background:transparent;border:0;border-radius:var(--radius-control); }
+.command-results > button:hover,.command-results > button:focus-visible { background:var(--admin-selected); }
+.command-results small { color:var(--admin-muted); }
+@media(max-width:1023px){.header{padding:0 17px}.main{padding:17px}}
+@media(max-width:767px){.header{height:55px;padding:0 10px}.main{padding:12px;overflow:auto}.workspace-label,.search-trigger span,.search-trigger kbd,.user-name{display:none}.search-trigger :deep(.el-icon){margin:0}.page-fill{overflow:visible}}
 </style>
 
 <style>

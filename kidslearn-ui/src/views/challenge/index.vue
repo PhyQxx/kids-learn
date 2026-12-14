@@ -1,22 +1,22 @@
 <template>
-  <el-card class="admin-crud-page">
-    <template #header>
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <span style="font-weight:700">挑战赛管理</span>
-        <div style="display:flex;gap:12px">
-          <el-select v-model="filterType" placeholder="挑战类型" clearable @change="fetchData" style="width:140px">
+  <AdminListPage>
+    <template #heading>
+      <AdminPageHeader title="挑战赛管理" description="按挑战类型查找赛制、内容及启用状态。" :count="total">
+        <template #secondary><el-button :icon="Refresh" @click="fetchData" :loading="loading">刷新</el-button></template>
+        <template #primary><el-button type="primary" @click="openDialog()">新增挑战</el-button></template>
+      </AdminPageHeader>
+    </template>
+    <template #filters>
+      <AdminFilterBar :loading="loading" :collapsible="false" @search="applyFilters" @reset="resetFilters">
+      <el-select v-model="filterType" placeholder="挑战类型" clearable>
             <el-option label="限时挑战" value="timed" />
             <el-option label="无限挑战" value="endless" />
             <el-option label="每日挑战" value="daily" />
           </el-select>
-          <el-button :icon="Refresh" @click="fetchData" :loading="loading">刷新</el-button>
-          <el-button type="primary" @click="openDialog()">新增挑战</el-button>
-        </div>
-      </div>
+      </AdminFilterBar>
     </template>
-
     <div ref="tableBox">
-      <el-table :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight">
+      <el-table empty-text="没有匹配的挑战，试试其他类型" :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight">
         <el-table-column prop="id" label="ID" width="70" />
         <el-table-column prop="challengeName" label="挑战名称" min-width="150" />
         <el-table-column prop="challengeType" label="类型" width="100">
@@ -53,11 +53,12 @@
         </el-table-column>
       </el-table>
 
-      <el-pagination v-if="total > 0" style="margin-top:16px;justify-content:flex-end" :total="total" :page-size="pageSize"
+      <el-pagination v-if="total > 0" :total="total" :page-size="pageSize"
         v-model:current-page="currentPage" layout="total, prev, pager, next" @current-change="fetchData" />
     </div>
 
     <!-- 编辑弹窗 -->
+    <template #overlays>
     <el-dialog v-model="dialogVisible" :title="editingId ? '编辑挑战' : '新增挑战'" width="600">
       <el-form :model="form" label-width="100px">
         <el-form-item label="挑战名称"><el-input v-model="form.challengeName" /></el-form-item>
@@ -87,10 +88,15 @@
         <el-button type="primary" @click="handleSave" :loading="saving">保存</el-button>
       </template>
     </el-dialog>
-  </el-card>
+
+    </template>
+  </AdminListPage>
 </template>
 
 <script setup lang="ts">
+import AdminListPage from '@/components/admin/AdminListPage.vue'
+import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
+import AdminFilterBar from '@/components/admin/AdminFilterBar.vue'
 import { ref, reactive, onMounted } from 'vue'
 import { Refresh } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -124,6 +130,15 @@ const form = reactive({
 
 function typeText(type: string) {
   return { timed: '限时', endless: '无限', daily: '每日' }[type] || type
+}
+
+function resetFilters() {
+  filterType.value = ''; applyFilters()
+}
+
+function applyFilters() {
+  currentPage.value = 1
+  void fetchData()
 }
 
 async function fetchData() {

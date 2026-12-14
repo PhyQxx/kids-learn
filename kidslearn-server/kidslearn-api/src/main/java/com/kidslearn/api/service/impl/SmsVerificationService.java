@@ -11,6 +11,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -23,6 +25,7 @@ public class SmsVerificationService {
 
     public enum Purpose { REGISTER, PASSWORD_RESET, PHONE_CHANGE }
 
+    private static final Logger log = LoggerFactory.getLogger(SmsVerificationService.class);
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final DefaultRedisScript<Long> VERIFY_SCRIPT = new DefaultRedisScript<>("""
         if redis.call('EXISTS', KEYS[2]) == 1 then return -3 end
@@ -83,22 +86,46 @@ public class SmsVerificationService {
     }
 
     public Map<String, Object> send(String rawPhone, Purpose purpose, String clientIp) {
-        String phone = normalizePhone(rawPhone);
-        String cooldownKey = "sms:send-cooldown:" + phone;
-        Boolean acquired = redisTemplate.opsForValue()
-            .setIfAbsent(cooldownKey, "1", resendSeconds, TimeUnit.SECONDS);
-        if (!Boolean.TRUE.equals(acquired)) {
-            throw new BusinessException("验证码发送过于频繁，请稍后再试");
-        }
+        String requestId = IdUtil.fastSimpleUUID();
+        boolean production = isProduction();
+        String mode = production ? "gateway" : "simulation";
+        String maskedPhone = "invalid";
+        String cooldownKey = null;
+        boolean acquired = false;
+        String stage = "validate_phone";
+        String outcome = "failed";
+        Integer gatewayStatus = null;
         try {
+            String phone = normalizePhone(rawPhone);
+            maskedPhone = phone.substring(0, 3) + "****" + phone.substring(7);
+            cooldownKey = "sms:send-cooldown:" + phone;
+            stage = "cooldown_check";
+            acquired = Boolean.TRUE.equals(redisTemplate.opsForValue()
+                .setIfAbsent(cooldownKey, "1", resendSeconds, TimeUnit.SECONDS));
+            if (!acquired) {
+                stage = "cooldown";
+                throw new BusinessException("验证码发送过于频繁，请稍后再试");
+            }
+            stage = "phone_daily_limit";
             enforceCounter("sms:send-daily:" + LocalDate.now() + ":" + phone,
                 dailyLimit, 2, TimeUnit.DAYS, "今日验证码发送次数已达上限");
+            stage = "ip_hourly_limit";
             enforceCounter("sms:send-ip-hour:" + currentHour() + ":" + safeIp(clientIp),
                 ipHourlyLimit, 2, TimeUnit.HOURS, "当前网络请求过于频繁");
 
-            String code = isProduction() ? randomCode() : devFixedCode;
-            deliver(phone, code, purpose);
-            String requestId = IdUtil.fastSimpleUUID();
+            String code = production ? randomCode() : devFixedCode;
+            if (production) {
+                stage = "gateway_config";
+                requireGatewayConfiguration();
+                stage = "gateway_request";
+                gatewayStatus = deliver(phone, code, purpose);
+                if (gatewayStatus < 200 || gatewayStatus >= 300) {
+                    stage = "gateway_rejected";
+                    throw new BusinessException("短信发送失败，请稍后重试");
+                }
+            }
+
+            stage = "code_store";
             String key = codeKey(purpose, phone);
             redisTemplate.opsForHash().putAll(key, Map.of(
                 "hash", hash(code),
@@ -107,10 +134,37 @@ public class SmsVerificationService {
                 "requestId", requestId
             ));
             redisTemplate.expire(key, expiresMinutes, TimeUnit.MINUTES);
+            stage = "complete";
+            outcome = production ? "gateway_accepted" : "simulated_not_sent";
             return Map.of("requestId", requestId, "expiresIn", expiresMinutes * 60);
         } catch (RuntimeException error) {
-            redisTemplate.delete(cooldownKey);
-            throw error;
+            outcome = switch (stage) {
+                case "validate_phone", "cooldown" -> "rejected";
+                case "phone_daily_limit", "ip_hourly_limit" ->
+                    error instanceof BusinessException ? "rejected" : "failed";
+                default -> "failed";
+            };
+            if (acquired) {
+                try {
+                    redisTemplate.delete(cooldownKey);
+                } catch (RuntimeException ignored) {
+                    log.warn("sms_send_cleanup_failed requestId={} purpose={} phone={}", requestId, purpose, maskedPhone);
+                }
+            }
+            if (error instanceof BusinessException businessError) {
+                throw businessError;
+            }
+            // Do not forward dependency exceptions with request bodies, secret-bearing
+            // URLs, or Redis arguments to the global exception logger.
+            throw new BusinessException("短信服务暂不可用，请稍后重试");
+        } finally {
+            if ("failed".equals(outcome)) {
+                log.warn("sms_send requestId={} purpose={} phone={} mode={} outcome={} stage={} gatewayHttp={}",
+                    requestId, purpose, maskedPhone, mode, outcome, stage, gatewayStatus);
+            } else {
+                log.info("sms_send requestId={} purpose={} phone={} mode={} outcome={} stage={} gatewayHttp={}",
+                    requestId, purpose, maskedPhone, mode, outcome, stage, gatewayStatus);
+            }
         }
     }
 
@@ -142,19 +196,20 @@ public class SmsVerificationService {
         return normalized;
     }
 
-    private void deliver(String phone, String code, Purpose purpose) {
-        if (!isProduction()) return;
+    private void requireGatewayConfiguration() {
         if (gatewayUrl == null || gatewayUrl.isBlank()
                 || pepper == null || pepper.isBlank() || "dev-only-change-me".equals(pepper)) {
             throw new BusinessException("短信服务暂不可用，请稍后重试");
         }
-        var response = HttpRequest.post(gatewayUrl)
+    }
+
+    private int deliver(String phone, String code, Purpose purpose) {
+        try (var response = HttpRequest.post(gatewayUrl)
             .header("Authorization", gatewayToken == null || gatewayToken.isBlank() ? "" : "Bearer " + gatewayToken)
             .body(JSONUtil.toJsonStr(Map.of("phone", phone, "code", code, "purpose", purpose.name())))
             .timeout(5000)
-            .execute();
-        if (!response.isOk()) {
-            throw new BusinessException("短信发送失败，请稍后重试");
+            .execute()) {
+            return response.getStatus();
         }
     }
 

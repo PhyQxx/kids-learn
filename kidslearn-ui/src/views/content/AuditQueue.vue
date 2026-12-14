@@ -10,12 +10,14 @@
     </AdminFilterBar>
 
     <section class="audit-workspace" v-loading="loading">
-      <aside class="audit-queue">
+      <aside class="audit-queue" aria-label="审核队列">
+        <div class="queue-caption"><span>审核队列</span><b>{{ total }} 条</b></div>
         <button
           v-for="(row, index) in tableData"
           :key="row.id ?? `audit-${index}`"
           type="button"
           :class="['audit-queue__item', { active: selectedAudit?.id === row.id }]"
+          :aria-pressed="selectedAudit?.id === row.id"
           @click="selectAudit(row)"
         >
           <div><b>{{ targetTypeLabel(row.targetType) }} #{{ row.targetId }}</b><AdminStatusTag :label="statusLabel(row.status)" :tone="statusTone(row.status)" /></div>
@@ -353,7 +355,7 @@ onBeforeUnmount(() => window.clearInterval(undoTimer))
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 360px minmax(0, 1fr);
+  grid-template-columns: clamp(250px, 28vw, 330px) minmax(0, 1fr);
   overflow: hidden;
   background: var(--admin-surface);
   border: 1px solid var(--admin-border);
@@ -365,8 +367,11 @@ onBeforeUnmount(() => window.clearInterval(undoTimer))
   padding: var(--space-2);
   overflow-y: auto;
   border-right: 1px solid var(--admin-border);
+  background: var(--admin-surface-soft);
 }
 
+.queue-caption { display:flex;justify-content:space-between;align-items:center;padding:8px 10px;color:var(--admin-muted);font-size:12px; }
+.queue-caption b { font-weight:650; }
 .audit-queue__item {
   width: 100%;
   padding: var(--space-3);
@@ -376,6 +381,7 @@ onBeforeUnmount(() => window.clearInterval(undoTimer))
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-control);
+  margin-bottom: 3px;
 }
 
 .audit-queue__item:hover,
@@ -384,7 +390,7 @@ onBeforeUnmount(() => window.clearInterval(undoTimer))
 }
 
 .audit-queue__item.active {
-  background: var(--color-brand-50);
+  background: var(--admin-selected);
   border-color: var(--color-brand-100);
 }
 
@@ -407,10 +413,11 @@ onBeforeUnmount(() => window.clearInterval(undoTimer))
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  color: white;
-  background: var(--color-gray-900);
+  color: var(--admin-text);
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
   border-radius: var(--radius-control);
-  box-shadow: var(--admin-shadow-lg);
+  box-shadow: var(--shadow-popover);
 }
 
 .audit-queue__item p {
@@ -464,8 +471,8 @@ onBeforeUnmount(() => window.clearInterval(undoTimer))
 }
 
 .inline-precheck {
-  background: var(--color-info-50);
-  border-color: #b2ddff;
+  background: var(--admin-surface-soft);
+  border-color: var(--admin-border);
 }
 
 .inline-precheck p {
@@ -533,7 +540,7 @@ onBeforeUnmount(() => window.clearInterval(undoTimer))
   padding: 12px;
   border: 1px solid var(--admin-border);
   border-radius: 8px;
-  background: #f7fbff;
+  background: var(--admin-surface-soft);
 }
 
 .precheck-section {

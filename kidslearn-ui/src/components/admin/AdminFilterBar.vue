@@ -6,6 +6,7 @@
         v-if="collapsible && $slots.advanced"
         text
         class="admin-filter-bar__toggle"
+        :aria-expanded="expanded"
         @click="expanded = !expanded"
       >
         更多筛选
@@ -54,9 +55,9 @@ const expanded = ref(false)
 .admin-filter-bar {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-3) var(--space-4);
-  padding: var(--space-4);
-  margin-bottom: var(--space-4);
+  gap: var(--space-2) var(--space-3);
+  padding: var(--admin-list-padding);
+  margin-bottom: var(--admin-section-gap);
   background: var(--admin-surface);
   border: 1px solid var(--admin-border);
   border-radius: var(--radius-card);
@@ -68,13 +69,15 @@ const expanded = ref(false)
 .admin-filter-bar__chips {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
-.admin-filter-bar__actions {
-  justify-content: flex-end;
-}
+.admin-filter-bar__actions { justify-content:flex-end; }
+.admin-filter-bar__primary :deep(> .el-input) { width:min(100%,210px); }
+.admin-filter-bar__primary :deep(> .el-select),.admin-filter-bar__advanced :deep(> .el-select) { width:min(100%,145px); }
+.admin-filter-bar__primary :deep(.el-input__wrapper),.admin-filter-bar__primary :deep(.el-select__wrapper),.admin-filter-bar__advanced :deep(.el-select__wrapper),.admin-filter-bar__actions :deep(.el-button) { min-height:36px; }
+.admin-filter-bar__actions :deep(.el-button) { margin-left:0; }
 
 .admin-filter-bar__advanced,
 .admin-filter-bar__chips {
@@ -100,12 +103,11 @@ const expanded = ref(false)
   }
 
   .admin-filter-bar__actions {
-    justify-content: stretch;
+    justify-content: flex-end;
   }
 
-  .admin-filter-bar__actions :deep(.el-button) {
-    flex: 1;
-  }
+  .admin-filter-bar__primary :deep(> .el-input) { width:100%; }
+  .admin-filter-bar__primary :deep(> .el-select),.admin-filter-bar__advanced :deep(> .el-select) { flex:1 1 130px;min-width:0;width:auto; }
 }
 </style>
 

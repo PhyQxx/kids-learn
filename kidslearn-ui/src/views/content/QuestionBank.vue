@@ -1,13 +1,13 @@
 <template>
-  <el-card>
-    <template #header>
-      <AdminPageHeader class="question-page-header" title="题库管理" description="查找、维护并批量处理平台题目。" :count="total">
+  <AdminListPage>
+    <template #heading>
+      <AdminPageHeader title="题库管理" description="查找、维护并批量处理平台题目。" :count="total">
         <template #secondary><el-button plain @click="handleAiRateDifficulty"><el-icon><MagicStick /></el-icon>AI 评分难度</el-button></template>
         <template #primary><el-button type="primary" @click="openDialog()">新增题目</el-button></template>
       </AdminPageHeader>
     </template>
-
-    <AdminFilterBar :active-count="activeFilterCount" :loading="loading" @search="applyFilters" @reset="resetFilters">
+    <template #filters>
+      <AdminFilterBar :active-count="activeFilterCount" :loading="loading" @search="applyFilters" @reset="resetFilters">
       <el-input v-model="filterKeyword" class="question-search" clearable placeholder="搜索题目内容或 ID" @keyup.enter="applyFilters" />
       <el-select v-model="filterSubject" placeholder="学科" clearable>
         <el-option v-for="sub in subjects" :key="sub.id" :label="sub.subjectName" :value="sub.id" />
@@ -24,14 +24,19 @@
         <el-select v-model="filterDifficulty" placeholder="难度" clearable><el-option v-for="value in 5" :key="value" :label="`${value} 星`" :value="value" /></el-select>
       </template>
     </AdminFilterBar>
-
-    <AdminBatchBar :selected-count="selectedRows.length" @clear="clearSelection">
+    </template>
+    <template #before-results>
+<AdminBatchBar :selected-count="selectedRows.length" @clear="clearSelection">
       <el-button type="primary" plain @click="handleBatchGenerateAudio"><el-icon><Headset /></el-icon>生成语音</el-button>
       <el-button type="primary" plain @click="handleBatchGenerateAnalysis"><el-icon><Document /></el-icon>生成解析</el-button>
     </AdminBatchBar>
+    </template>
+
+
+
 
     <div ref="tableBox">
-    <el-table ref="questionTableRef" :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight" @selection-change="handleSelectionChange">
+    <el-table empty-text="没有找到题目，请调整筛选条件或新增题目" ref="questionTableRef" :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight" @selection-change="handleSelectionChange">
       <el-table-column type="selection" width="50" />
       <el-table-column prop="subjectId" label="学科" width="100">
         <template #default="{ row }">{{ subjectLabel(row.subjectId) }}</template>
@@ -86,7 +91,7 @@
       @size-change="handleSizeChange"
     />
     </div>
-
+    <template #overlays>
     <el-dialog
       v-model="dialogVisible"
       :title="editingId ? `编辑题目 #${editingId}` : '新增题目'"
@@ -309,10 +314,13 @@
       <div class="conflict-compare"><section><span>你的版本</span><p>{{ richContentSummary(form.questionContent, 180) }}</p></section><section><span>服务器最新版本</span><p>{{ richContentSummary(conflictRemote?.questionContent, 180) }}</p></section></div>
       <template #footer><el-button @click="reloadRemoteVersion">加载服务器版本</el-button><el-button type="danger" plain :loading="saving" @click="forceSave">仍然覆盖保存</el-button></template>
     </el-dialog>
-  </el-card>
+
+    </template>
+  </AdminListPage>
 </template>
 
 <script setup lang="ts">
+import AdminListPage from '@/components/admin/AdminListPage.vue'
 import { computed, reactive, ref, onBeforeUnmount, onMounted, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -1148,10 +1156,10 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 10px;
   width: 100%;
-  background: #fcfcfc;
+  background: var(--admin-surface-soft);
   padding: 12px;
   border-radius: 8px;
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--admin-border);
 }
 
 .option-row {
@@ -1162,7 +1170,7 @@ onBeforeUnmount(() => {
 
 .choice-row {
   display: grid;
-  grid-template-columns: 60px minmax(0, 1fr) 100px 48px;
+  grid-template-columns: 60px minmax(0, 1fr) 107px 48px;
 }
 
 .tf-row {
@@ -1177,9 +1185,9 @@ onBeforeUnmount(() => {
 .order-row {
   display: grid;
   grid-template-columns: 80px minmax(0, 1fr) 60px 48px;
-  background: #fff;
+  background: var(--admin-surface);
   padding: 8px;
-  border: 1px solid #e0e0e0;
+  border: 1px solid var(--admin-border);
   border-radius: 4px;
 }
 
@@ -1191,9 +1199,9 @@ onBeforeUnmount(() => {
 .match-row {
   display: flex;
   align-items: center;
-  background: #fff;
+  background: var(--admin-surface);
   padding: 8px;
-  border: 1px solid #e0e0e0;
+  border: 1px solid var(--admin-border);
   border-radius: 4px;
 }
 
@@ -1225,14 +1233,14 @@ onBeforeUnmount(() => {
   gap: 10px;
   margin-bottom: 16px;
   padding: 12px;
-  border: 1px solid #e8f0fe;
+  border: 1px solid var(--admin-border);
   border-radius: 8px;
-  background: #f7fbff;
+  background: var(--admin-surface-soft);
 }
 
 .editor-workspace {
   display: grid;
-  grid-template-columns: 168px minmax(520px, 760px) minmax(260px, 320px);
+  grid-template-columns: 168px minmax(0, 760px) minmax(260px, 320px);
   justify-content: center;
   gap: var(--space-6);
   min-height: 100%;
@@ -1397,6 +1405,16 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 760px) {
+  .editor-main :deep(.el-form-item) { display:block; }
+  .editor-main :deep(.el-form-item__label) { width:auto!important;height:auto;line-height:1.4;padding:0;margin-bottom:6px; }
+  .editor-main :deep(.el-form-item__content) { min-width:0;margin-left:0!important; }
+  .editor-main :deep(.el-radio-group) { row-gap:5px; }
+  .choice-row,.order-row { grid-template-columns: minmax(53px,1fr) auto auto; }
+  .choice-row > .option-editor,.order-row > .option-editor { grid-column:1/-1;grid-row:2;min-width:0; }
+  .match-row { flex-wrap:wrap; }
+  .match-row > div:has(.option-editor) { flex: 1 0 100%!important;min-width:0; }
+  .ai-tools :deep(.el-button) { margin-left:0; }
+
   .ai-tools {
     grid-template-columns: 1fr;
   }
@@ -1433,10 +1451,15 @@ onBeforeUnmount(() => {
 
 <style>
 .question-editor-dialog .el-dialog__body {
-  height: calc(100vh - 132px);
+  max-height: calc(100dvh - 152px);
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
+@media (max-width: 767px) {
+  .question-editor-dialog.is-fullscreen { width:100vw!important;max-width:100vw!important; }
+  .question-editor-dialog .el-dialog__body { padding:12px 2px; }
+}
 .question-editor-dialog .el-dialog__footer {
   position: sticky;
   bottom: 0;

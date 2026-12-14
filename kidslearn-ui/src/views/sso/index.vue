@@ -1,8 +1,8 @@
 <template>
-  <div class="sso-callback">
+  <main class="sso-callback"><div class="sso-status" role="status" aria-live="polite">
     <el-icon class="is-loading" :size="28"><Loading /></el-icon>
     <p>{{ status }}</p>
-  </div>
+  </div></main>
 </template>
 
 <script setup lang="ts">
@@ -49,6 +49,10 @@ onMounted(() => {
   justify-content: center;
   gap: 12px;
   min-height: 100vh;
-  color: #909399;
+  min-height: 100dvh;
+  padding: 16px;
+  color: var(--admin-muted);
+  background: var(--admin-bg);
 }
+.sso-status { display:grid;place-items:center;gap:12px;max-width:100%;padding:24px;border:1px solid var(--admin-border);border-radius:20px;background:var(--admin-surface);box-shadow:var(--admin-shadow);text-align:center; }
 </style>

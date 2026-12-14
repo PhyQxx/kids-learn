@@ -5,7 +5,7 @@
       <el-button type="primary" @click="openDialog()">新增课程</el-button>
     </div>
     <div ref="tableBox">
-    <el-table :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight">
+    <el-table empty-text="当前没有课程。" :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight">
       <el-table-column prop="courseName" label="课程名称" />
       <el-table-column prop="totalLevels" label="关卡数" width="80" />
       <el-table-column prop="isElite" label="精英关" width="80">

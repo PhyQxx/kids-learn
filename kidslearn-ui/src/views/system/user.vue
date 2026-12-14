@@ -1,19 +1,23 @@
 <template>
-  <div class="user-page">
-    <AdminPageHeader title="用户管理" description="查找账号、查看学习资产，并安全地管理账号状态。" :count="total">
+  <AdminListPage>
+    <template #heading>
+      <AdminPageHeader title="用户管理" description="查找账号、查看学习资产，并安全地管理账号状态。" :count="total">
       <template #primary><el-button type="primary" @click="openDialog()">新增用户</el-button></template>
     </AdminPageHeader>
-
-    <AdminFilterBar :loading="loading" :collapsible="false" @search="applyFilters" @reset="resetFilters">
+    </template>
+    <template #filters>
+      <AdminFilterBar :loading="loading" :collapsible="false" @search="applyFilters" @reset="resetFilters">
       <el-input v-model="keyword" clearable placeholder="搜索用户名、昵称或真实姓名" @keyup.enter="applyFilters" />
       <el-select v-model="statusFilter" clearable placeholder="全部状态"><el-option label="正常" :value="1" /><el-option label="已禁用" :value="0" /></el-select>
       <el-select v-model="typeFilter" clearable placeholder="全部类型"><el-option label="普通用户" :value="1" /><el-option label="管理员" :value="3" /></el-select>
     </AdminFilterBar>
+    </template>
 
-    <section class="user-table-card" ref="tableBox">
+
+    <section ref="tableBox">
       <el-table :data="filteredRows" stripe v-loading="loading" :max-height="tableMaxHeight" @row-click="openDetail">
         <el-table-column label="用户" min-width="220">
-          <template #default="{ row }"><div class="identity"><el-avatar :size="34">{{ (row.nickname || row.username || '?').slice(0, 1) }}</el-avatar><div><b>{{ row.nickname || row.username }}</b><small>@{{ row.username }}</small></div></div></template>
+          <template #default="{ row }"><div class="identity"><el-avatar :size="34">{{ (row.nickname || row.username || '?').slice(0, 1) }}</el-avatar><div><button type="button" class="identity-name" @click.stop="openDetail(row)">{{ row.nickname || row.username }}</button><small>@{{ row.username }}</small></div></div></template>
         </el-table-column>
         <el-table-column prop="userType" label="类型" width="110"><template #default="{ row }"><AdminStatusTag :label="userTypeLabel(row.userType)" :tone="row.userType === 3 ? 'warning' : 'neutral'" /></template></el-table-column>
         <el-table-column label="学习概览" min-width="180"><template #default="{ row }"><span>Lv.{{ row.level || 1 }} · {{ Number(row.totalExp || 0).toLocaleString() }} 经验</span></template></el-table-column>
@@ -23,7 +27,7 @@
       <AdminEmptyState v-if="!loading && !filteredRows.length" :type="keyword || statusFilter !== '' || typeFilter !== '' ? 'filtered' : 'empty'" />
       <el-pagination v-if="total > 0" v-model:current-page="currentPage" class="pagination" :total="total" :page-size="pageSize" layout="total, prev, pager, next" @current-change="fetchData" />
     </section>
-
+    <template #overlays>
     <el-drawer v-model="detailVisible" title="用户详情" size="min(620px, 92vw)">
       <template v-if="activeUser">
         <div class="detail-hero"><el-avatar :size="54">{{ (activeUser.nickname || activeUser.username || '?').slice(0, 1) }}</el-avatar><div><h2>{{ activeUser.nickname || activeUser.username }}</h2><p>@{{ activeUser.username }} · {{ userTypeLabel(activeUser.userType) }}</p></div><AdminStatusTag :label="activeUser.status === 1 ? '正常' : '已禁用'" :tone="activeUser.status === 1 ? 'success' : 'danger'" /></div>
@@ -46,10 +50,13 @@
       </el-form>
       <template #footer><el-button @click="dialogVisible = false">取消</el-button><el-button type="primary" :loading="saving" @click="handleSave">保存</el-button></template>
     </el-dialog>
-  </div>
+
+    </template>
+  </AdminListPage>
 </template>
 
 <script setup lang="ts">
+import AdminListPage from '@/components/admin/AdminListPage.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getUserList, saveUser, updateUserStatus } from '@/api/request'
@@ -79,10 +86,11 @@ onMounted(fetchData)
 </script>
 
 <style scoped>
-.user-page { min-width: 0; }
-.user-table-card { padding: var(--space-3); background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: var(--radius-card); }
+.user-page { min-width: 0; min-height:0; overflow:auto; }
+.user-table-card { box-shadow: var(--admin-shadow); padding: var(--space-3); background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: var(--radius-card); }
 .identity, .detail-hero { display: flex; align-items: center; gap: var(--space-3); }
-.identity div { display: grid; }.identity small, .detail-hero p, dt { color: var(--admin-muted); }.identity b { color: var(--admin-text); }
+.identity :deep(.el-avatar), .detail-hero :deep(.el-avatar) { background:var(--admin-selected);color:var(--kl-accent);font-weight:700;border-radius:10px; }
+.identity div { display: grid; }.identity small, .detail-hero p, dt { color: var(--admin-muted); }.identity-name { text-align:left;border:0;background:none;color:var(--admin-text);font-weight:700;cursor:pointer; }.identity-name:hover { color:var(--kl-accent); }
 .pagination { margin-top: var(--space-4); justify-content: flex-end; }
 .detail-hero { padding-bottom: var(--space-4); border-bottom: 1px solid var(--admin-border); }.detail-hero div { flex: 1; }.detail-hero h2, .detail-hero p { margin: 0; }
 .detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }.detail-grid div { padding: var(--space-3); background: var(--color-gray-50); border-radius: var(--radius-control); }.detail-grid dt { font-size: var(--font-size-caption); }.detail-grid dd { margin: var(--space-1) 0 0; font-weight: 700; }

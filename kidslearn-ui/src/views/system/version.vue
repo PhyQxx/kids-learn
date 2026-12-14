@@ -1,13 +1,12 @@
 <template>
-  <el-card class="admin-crud-page">
-    <template #header>
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <span style="font-weight:700">版本管理</span>
-        <el-button type="primary" @click="openDialog()">新增版本</el-button>
-      </div>
+  <AdminListPage>
+    <template #heading>
+      <AdminPageHeader title="版本管理" description="维护 iOS 和 Android 版本信息、更新要求与发布状态。" :count="total">
+        <template #primary><el-button type="primary" @click="openDialog()">新增版本</el-button></template>
+      </AdminPageHeader>
     </template>
     <div ref="tableBox">
-    <el-table :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight">
+    <el-table empty-text="暂无版本记录，可新增版本" :data="tableData" stripe v-loading="loading" :max-height="tableMaxHeight">
       <el-table-column prop="versionName" label="版本号" width="120" />
       <el-table-column prop="versionCode" label="版本编号" width="100" />
       <el-table-column prop="platform" label="平台" width="100">
@@ -43,10 +42,10 @@
         </template>
       </el-table-column>
     </el-table>
-    <el-pagination v-if="total > 0" style="margin-top:16px;justify-content:flex-end" :total="total" :page-size="pageSize"
+    <el-pagination v-if="total > 0" :total="total" :page-size="pageSize"
       v-model:current-page="currentPage" layout="total, prev, pager, next" @current-change="fetchData" />
     </div>
-
+    <template #overlays>
     <el-dialog v-model="dialogVisible" :title="form.id ? '编辑版本' : '新增版本'" width="560">
       <el-form :model="form" label-width="100px">
         <el-form-item label="版本号" required>
@@ -82,10 +81,14 @@
         <el-button type="primary" @click="handleSave" :loading="saving">保存</el-button>
       </template>
     </el-dialog>
-  </el-card>
+
+    </template>
+  </AdminListPage>
 </template>
 
 <script setup lang="ts">
+import AdminListPage from '@/components/admin/AdminListPage.vue'
+import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { getVersionList, saveVersion, deleteVersion } from '@/api/request'
