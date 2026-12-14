@@ -58,7 +58,7 @@ ftp:
   # ftp密码
   password: ${FTP_PASSWORD:}
   # ftp上传路径
-  path: /ftp/
+  path: ${FTP_PATH:/ftp/}
   site-url: ${FTP_URL_PREFIX:}
 
 
